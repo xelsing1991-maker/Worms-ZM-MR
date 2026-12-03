@@ -1,0 +1,21 @@
+{
+  "weapons": [
+    {"name":"Базука","damage":50,"radius":0.45,"ammo":-1,"minSpeed":0.8,"maxSpeed":5,"speedMultiplier":1,"collisionRadius":0.025,"fuse":6,"ballistic":true,"icon":"weapons/bazooka"},
+    {"name":"Граната","damage":50,"radius":0.45,"ammo":-1,"minSpeed":0.4,"maxSpeed":3.2,"speedMultiplier":1,"collisionRadius":0.025,"fuse":2.4,"ballistic":true,"icon":"explosives/grenade"},
+    {"name":"Ракетница","damage":65,"radius":0.55,"ammo":3,"minSpeed":1.5,"maxSpeed":5,"speedMultiplier":1,"collisionRadius":0.035,"fuse":6,"ballistic":false,"icon":"weapons/rocket_launcher"},
+    {"name":"Снайперская винтовка","damage":60,"range":8,"ammo":2,"hitscan":true,"icon":"weapons/sniper_rifle"},
+    {"name":"Миниган","damage":4,"range":5,"ammo":2,"hitscan":true,"rounds":20,"spread":4.5,"icon":"weapons/minigun"},
+    {"name":"Обрез","damage":7,"range":1.5,"ammo":3,"hitscan":true,"rounds":8,"spread":10,"icon":"weapons/sawed_off"},
+    {"name":"Автомат","damage":5,"range":4,"ammo":4,"hitscan":true,"rounds":10,"spread":3,"icon":"weapons/assault_rifle"},
+    {"name":"Пистолет-пулемёт","damage":3,"range":2.5,"ammo":5,"hitscan":true,"rounds":12,"spread":5,"icon":"weapons/submachine_gun"},
+    {"name":"Револьвер","damage":22,"range":3,"ammo":4,"hitscan":true,"rounds":2,"spread":1.5,"icon":"weapons/revolver"},
+    {"name":"Дробовик","damage":30,"range":2,"ammo":3,"hitscan":true,"rounds":2,"spread":4,"icon":"weapons/shotgun"},
+    {"name":"Арбалет","damage":45,"range":5,"ammo":3,"hitscan":true,"slowFactor":0.7,"slowTurns":1,"icon":"weapons/crossbow"},
+    {"name":"Слизневая пушка","damage":12,"range":3,"ammo":3,"hitscan":true,"slowFactor":0.35,"slowTurns":2,"icon":"weapons/slime_gun"},
+    {"name":"Банановая бомба","damage":60,"radius":0.65,"ammo":1,"minSpeed":0.5,"maxSpeed":3.8,"speedMultiplier":0.9,"collisionRadius":0.025,"fuse":3,"ballistic":true,"fragments":5,"fragmentDamage":30,"fragmentRadius":0.24,"damageCap":120,"icon":"weapons/banana_bomb"},
+    {"name":"Супербанановая бомба","damage":75,"radius":0.70,"ammo":1,"minSpeed":0.65,"maxSpeed":3.2,"speedMultiplier":0.85,"collisionRadius":0.03,"fuse":3,"ballistic":true,"fragments":6,"fragmentDamage":30,"fragmentRadius":0.26,"damageCap":150,"randomFragments":true,"unlockTurn":5,"icon":"weapons/banana_bomb"},
+    {"name":"Кластерная граната","damage":30,"radius":0.4,"ammo":3,"minSpeed":0.4,"maxSpeed":3.2,"speedMultiplier":1,"collisionRadius":0.025,"fuse":2.4,"ballistic":true,"fragments":5,"fragmentDamage":15,"fragmentRadius":0.24,"damageCap":90,"icon":"explosives/cluster_grenade"},
+    {"name":"Динамит","damage":75,"radius":0.7,"ammo":2,"collisionRadius":0.025,"fuse":5,"placed":true,"icon":"explosives/dynamite"},
+    {"name":"Бомба с таймером","damage":60,"radius":0.6,"ammo":2,"collisionRadius":0.03,"fuse":3,"placed":true,"icon":"explosives/timed_bomb"}
+  ]
+}
