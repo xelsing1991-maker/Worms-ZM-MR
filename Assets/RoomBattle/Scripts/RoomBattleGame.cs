@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
@@ -18,14 +18,14 @@ namespace RoomBattle
         private readonly ArenaSupplies _supplies = new();
         private readonly RoomCollision _roomCollision = new();
         private readonly List<BattleFighter> _fighters = new();
-        private static readonly string[] MenuItems = { "Начать бой", "Загрузить комнату", "Пересканировать комнату", "Нарисовать площадку", "Оружие", "Сложность ботов", "Бойцов в команде", "Траектория", "Таймер гранаты", "Назад", "Завершить бой", "Случайная расстановка", "Настройки боя", "Площадки", "Изменить ручную площадку", "Генерация арены", "Построить поверхности из скана", "Перегенерировать объекты", "Перемешать бойцов" };
-        private static readonly int[] MainMenu = { 0, 13, 12, 10, 9 };
-        private static readonly int[] SurfaceMenu = { 1, 3, 14, 2, 15, 9 };
+        private static readonly string[] MenuItems = { "Начать бой", "Загрузить комнату", "Пересканировать комнату", "Нарисовать площадку", "Оружие", "Сложность ботов", "Бойцов в команде", "Траектория", "Таймер гранаты", "Назад", "Завершить бой", "Случайная расстановка", "Настройки боя", "Площадки", "Изменить ручную площадку", "Генерация арены", "Построить поверхности из скана", "Перегенерировать объекты", "Перемешать бойцов", "Режим игры", "Создать виртуальную арену" };
+        private static readonly int[] MainMenu = { 0, 13, 19, 12, 10, 9 };
+        private static readonly int[] SurfaceMenu = { 1, 20, 3, 14, 2, 15, 9 };
         private static readonly int[] ArenaMenu = { 16, 17, 18, 6, 0, 9 };
         private static readonly int[] FightMenu = { 5, 6, 11, 4, 7, 8, 9 };
         private static readonly string[] MenuIconNames = { "play", "scan-line", "scan", "pencil-ruler", "crosshair",
             "bot", "users", "route", "timer", "arrow-left", "square", "shuffle", "settings", "layers", "move",
-            "layers", "scan-line", "shuffle", "users" };
+            "layers", "scan-line", "shuffle", "users", "layers", "layers" };
         private int[] _menuPage = MainMenu;
         private int _mainMenuIndex;
         private const string RandomDeploymentKey = "RoomBattle.RandomDeployment";
@@ -78,6 +78,9 @@ namespace RoomBattle
         private const int WeaponGridColumns = 5;
         private Sprite _menuIcon;
         private WeaponType _displayedWeapon;
+        private const string MixedRealityKey = "RoomBattle.MixedReality";
+        private bool _mixedReality;
+        private BattleLane _virtualArena;
         private OVRCameraRig _rig;
         private MRUK _mruk;
         private SpriteRenderer _aimMarker;
@@ -126,10 +129,22 @@ namespace RoomBattle
             _difficulty = Mathf.Clamp(PlayerPrefs.GetInt(DifficultyKey, 1), 0, DifficultyNames.Length - 1);
             _teamSize = Mathf.Clamp(PlayerPrefs.GetInt(TeamSizeKey, 4), 1, MaxTeamSize);
             _rig = FindFirstObjectByType<OVRCameraRig>();
+            _mixedReality = PlayerPrefs.GetInt(MixedRealityKey, 1) != 0;
             EnsurePassthrough();
             CreateStatusPanel();
             CreateAimMarker();
-            yield return LoadRoom();
+            if (_mixedReality) yield return LoadRoom();
+            else
+            {
+                yield return WaitForRoomFocus();
+                if (!HasRoomFocus())
+                {
+                    OpenMenu("Вернись в VR-сессию и выбери «Создать виртуальную арену».", SurfaceMenu);
+                    yield break;
+                }
+                yield return null;
+                CreateVirtualArena();
+            }
         }
 
         private System.Threading.Tasks.Task<MRUK.LoadDeviceResult> _roomQuery;
@@ -263,7 +278,12 @@ namespace RoomBattle
                 SetMenuPage(ArenaMenu);
                 RegenerateArena();
             }
-            else OpenMenu("Арена готова. Выбери «Начать бой».");
+            else
+            {
+                OpenMenu("Арена готова. Выбери «Начать бой».");
+                RegenerateArena();
+            }
+            ApplyEnvironmentMode();
         }
 
         private MRUKRoom ResolveRoomAtHeadset(bool allowFallback)
@@ -914,7 +934,12 @@ namespace RoomBattle
             _manualStart = _manualEnd = null;
             _manualPoints.Clear();
             ClearManualPreview();
-            if (goToBattleMenu) OpenMenu("Площадки готовы. Выбери «Начать бой».");
+            ApplyEnvironmentMode();
+            if (goToBattleMenu)
+            {
+                OpenMenu("Площадки готовы. Выбери «Начать бой».");
+                if (!_active) RegenerateArena();
+            }
             else OpenMenu(added > 0 ? $"Добавлено площадок: {added}." : "Новых площадок нет.", SurfaceMenu, 1);
         }
 
@@ -1082,7 +1107,8 @@ namespace RoomBattle
             _cover.Populate(_lanes, reserved);
             _supplies.Populate(_lanes, animateDrop: false, reserved: reserved);
             LogDeployment("prepared", _preparedDeployment);
-            ShowMenu("Объекты обновлены.");
+            ApplyEnvironmentMode();
+            ShowMenu($"Объектов: {_cover.Count} · вариантов: {ArenaObjectCatalog.Entries.Length}.");
         }
 
         private void ReshuffleArenaFighters()
@@ -1684,6 +1710,7 @@ namespace RoomBattle
 
         private void OnDestroy()
         {
+            _roomCollision.Dispose();
             if (_trajectoryMaterial) Destroy(_trajectoryMaterial);
             if (_statusBackdropMaterial) Destroy(_statusBackdropMaterial);
             if (_panelSprite) Destroy(_panelSprite);
@@ -2037,6 +2064,12 @@ namespace RoomBattle
                 case 16: GenerateScannedArena(); break;
                 case 17: RegenerateArena(); break;
                 case 18: ReshuffleArenaFighters(); break;
+                case 19:
+                    SetRealityMode(step > 0);
+                    if (!_lanes.Any(lane => lane) && !_mixedReality) CreateVirtualArena();
+                    else ShowMenu();
+                    break;
+                case 20: CreateVirtualArena(); break;
                 case 14:
                     if (_fighters.Count > 0) { ShowMenu("Сначала выбери «Завершить бой»."); break; }
                     _manualSurfaceSelection = 0;
@@ -2126,7 +2159,7 @@ namespace RoomBattle
         private int VisibleMenuCount() => _menuPage == MainMenu && !_active
             ? MainMenu.Length - 1 : _menuPage.Length;
 
-        private static bool IsConfigurableMenuItem(int item) => (item >= 4 && item <= 8) || item == 11;
+        private static bool IsConfigurableMenuItem(int item) => (item >= 4 && item <= 8) || item == 11 || item == 19;
 
         private static string HighlightMenuRow(string row) => $"<color=#79EFFF>› {row}</color>";
 
@@ -2204,6 +2237,7 @@ namespace RoomBattle
                     7 => _showTrajectory ? ": вкл." : ": выкл.",
                     8 => $": {_grenadeFuse} с",
                     11 => _randomDeployment ? ": вкл." : ": выкл.",
+                    19 => _mixedReality ? ": MR" : ": VR",
                     _ => ""
                 };
                 var label = item == 9 && _menuPage == MainMenu ? "Вернуться в бой" : MenuItems[item];
@@ -2220,7 +2254,7 @@ namespace RoomBattle
                 ? $"Плоскости: {available - manual - mesh} · 3D-сетка: {mesh} · бой {_teamSize}×{_teamSize}"
                 : _menuPage == SurfaceMenu
                 ? $"Голубые из скана: {available - manual} · зелёные вручную: {manual}"
-                : $"Площадок: {available}";
+                : $"{(_mixedReality ? "MR" : "VR")} · площадок: {available}";
             if (_menuPage == ArenaMenu && _preparedDeployment != null)
             {
                 var occupied = _preparedDeployment.Select(point => point.Lane).Distinct().Count();
@@ -2456,13 +2490,57 @@ namespace RoomBattle
             return button;
         }
 
+        private void SetRealityMode(bool mixedReality)
+        {
+            _mixedReality = mixedReality;
+            PlayerPrefs.SetInt(MixedRealityKey, mixedReality ? 1 : 0);
+            PlayerPrefs.Save();
+            EnsurePassthrough();
+            ApplyEnvironmentMode();
+        }
+
+        private void ApplyEnvironmentMode()
+        {
+            foreach (var lane in _lanes)
+                if (lane) lane.SetVirtualGround(!_mixedReality);
+            _roomCollision.SetVisible(!_mixedReality);
+        }
+
+        private void CreateVirtualArena()
+        {
+            if (_active || _fighters.Count > 0)
+            {
+                ShowMenu("Сначала заверши текущий бой.");
+                return;
+            }
+            // Preserve drawn/scanned surfaces; creating another arena must not erase them.
+            ClearPreparedArena();
+            _lanes.RemoveAll(lane => !lane);
+            var head = _rig ? _rig.centerEyeAnchor : Camera.main?.transform;
+            var forward = head ? Vector3.ProjectOnPlane(head.forward, Vector3.up).normalized : Vector3.forward;
+            if (forward.sqrMagnitude < 0.01f) forward = Vector3.forward;
+            var center = (head ? head.position : Vector3.up * 1.6f) + forward * 1.5f - Vector3.up * 0.75f;
+            if (!_virtualArena)
+            {
+                _virtualArena = BattleLane.Create(center, forward, Vector3.up, 1.4f, "VR", 2.2f, isManual: true);
+                _lanes.Add(_virtualArena);
+            }
+            SetRealityMode(false);
+            OpenMenu("Виртуальная арена готова. Можно начать бой.", ArenaMenu);
+            RegenerateArena();
+        }
+
         private void EnsurePassthrough()
         {
             if (_rig == null) return;
             var layer = FindFirstObjectByType<OVRPassthroughLayer>() ?? _rig.gameObject.AddComponent<OVRPassthroughLayer>();
-            layer.overlayType = OVROverlay.OverlayType.Underlay; layer.hidden = false;
-            var camera = _rig.centerEyeAnchor ? _rig.centerEyeAnchor.GetComponent<Camera>() : Camera.main;
-            if (camera) { camera.clearFlags = CameraClearFlags.SolidColor; camera.backgroundColor = Color.clear; }
+            layer.overlayType = OVROverlay.OverlayType.Underlay;
+            layer.hidden = !_mixedReality;
+            foreach (var camera in _rig.GetComponentsInChildren<Camera>(true))
+            {
+                camera.clearFlags = CameraClearFlags.SolidColor;
+                camera.backgroundColor = _mixedReality ? Color.clear : new Color(0.055f, 0.085f, 0.14f, 1f);
+            }
         }
 
         private void UpdateStatusPose()

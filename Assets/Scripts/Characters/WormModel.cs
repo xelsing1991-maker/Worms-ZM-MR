@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 namespace RoomBattle
 {
@@ -11,6 +11,14 @@ namespace RoomBattle
         private float _phase;
         private float _flinch;
         private float _recoil;
+        private SpriteRenderer _artwork;
+        private Sprite _skin;
+        private static readonly string[] Skins =
+        {
+            "alert", "angry", "blue", "builder", "camouflage", "cool", "cowboy", "dizzy",
+            "furious", "gentleman", "happy", "idle", "king", "laugh", "pilot", "pirate",
+            "red", "scream", "surprised", "viking"
+        };
 
         public static WormModel Create(Transform parent, Color team, int teamIndex)
         {
@@ -44,6 +52,17 @@ namespace RoomBattle
                 new Vector3(0.098f, teamIndex == 0 ? 0.052f : 0.021f, 0.095f), team);
             Part(root.transform, "Team detail", new Vector3(0.024f, 0.066f, 0.051f),
                 new Vector3(0.046f, 0.013f, 0.023f), team);
+            model._skin = RoomBattleArt.GetPackSprite("characters/" + Skins[Random.Range(0, Skins.Length)]);
+            if (model._skin)
+            {
+                foreach (var renderer in root.GetComponentsInChildren<Renderer>()) renderer.enabled = false;
+                model._artwork = RoomBattleArt.AddPackSprite(root.transform,
+                    "characters/" + model._skin.name.Substring(model._skin.name.LastIndexOf('/') + 1), 0.17f);
+                model._artwork.transform.localPosition = Vector3.up * 0.015f;
+                var flag = RoomBattleArt.AddPackSprite(model._artwork.transform,
+                    teamIndex == 0 ? "ui/blue_flag" : "ui/red_flag", 0.22f, 1);
+                flag.transform.localPosition = new Vector3(0.35f, 0.5f, -0.01f);
+            }
             model._marker = Part(root.transform, "Active marker", new Vector3(0, 0.143f, 0),
                 Vector3.one * 0.016f, team);
             model.SetActiveMarker(false);
@@ -57,6 +76,13 @@ namespace RoomBattle
 
         public void Animate(float movement, bool jumping)
         {
+            if (_artwork)
+            {
+                var pose = _flinch > 0.05f ? "animations/dizzy_hit" :
+                    _recoil > 0.05f ? "animations/fire" : jumping ? "animations/scared" : null;
+                _artwork.sprite = pose == null ? _skin : RoomBattleArt.GetPackSprite(pose) ?? _skin;
+                RoomBattleArt.FaceCamera(_artwork.transform, transform.up);
+            }
             _phase += Time.deltaTime * Mathf.Lerp(3f, 19f, movement);
             _flinch = Mathf.MoveTowards(_flinch, 0f, Time.deltaTime * 5f);
             transform.localRotation = Quaternion.Euler(-12f * _recoil, 0f, 0f);

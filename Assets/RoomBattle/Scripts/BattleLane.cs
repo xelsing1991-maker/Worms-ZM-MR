@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 
 namespace RoomBattle
@@ -25,11 +25,49 @@ namespace RoomBattle
         private Material _previewMaterial;
         private ManualArenaGround _manualGround;
         private bool _playingOnManualGround;
+        private bool _virtualGround;
+        private GameObject _virtualPatch;
+        private Material _virtualMaterial;
+
+        internal void SetVirtualGround(bool visible)
+        {
+            _virtualGround = visible;
+            if (visible && !_manualGround && !MeshSupport)
+            {
+                var ground = new GameObject("Virtual arena ground");
+                ground.transform.SetParent(transform, false);
+                ground.AddComponent<MeshFilter>();
+                ground.AddComponent<MeshRenderer>();
+                _manualGround = ground.AddComponent<ManualArenaGround>();
+                List<Vector3> outline = null;
+                if (_contour != null)
+                {
+                    outline = new List<Vector3>(_contour.Length);
+                    foreach (var point in _contour) outline.Add(SurfacePoint(point.y, point.x, 0f));
+                }
+                _manualGround.Initialize(this, Width, outline);
+            }
+            if (visible && MeshSupport && !_virtualPatch)
+            {
+                var shader = Shader.Find("Sprites/Default");
+                if (shader)
+                {
+                    _virtualPatch = new GameObject("Virtual scanned ground");
+                    _virtualPatch.transform.SetParent(transform, false);
+                    _virtualPatch.transform.position += Normal * 0.002f;
+                    _virtualPatch.AddComponent<MeshFilter>().sharedMesh = _supportMesh;
+                    _virtualMaterial = new Material(shader) { color = new Color(0.3f, 0.42f, 0.18f) };
+                    _virtualPatch.AddComponent<MeshRenderer>().sharedMaterial = _virtualMaterial;
+                }
+            }
+            if (_manualGround) _manualGround.gameObject.SetActive((visible && IsManual) || (_playingOnManualGround && IsManual) || _virtualGround);
+            if (_virtualPatch) _virtualPatch.SetActive(visible);
+        }
 
         internal void ShowManualGround(bool visible)
         {
             _playingOnManualGround = visible;
-            if (_manualGround) _manualGround.gameObject.SetActive(visible);
+            if (_manualGround) _manualGround.gameObject.SetActive((visible && IsManual) || _virtualGround);
         }
 
         internal void ResetGroundDamage() => _manualGround?.ResetDamage();
@@ -170,7 +208,7 @@ namespace RoomBattle
         public void ShowPreview(bool visible)
         {
             if (_preview) _preview.SetActive(visible);
-            if (_manualGround) _manualGround.gameObject.SetActive(visible || _playingOnManualGround);
+            if (_manualGround) _manualGround.gameObject.SetActive((visible && IsManual) || (_playingOnManualGround && IsManual) || _virtualGround);
         }
 
         private void CreateContourPreview(IReadOnlyList<Vector3> points)
@@ -257,6 +295,7 @@ namespace RoomBattle
 
         private void OnDestroy()
         {
+            if (_virtualMaterial) Destroy(_virtualMaterial);
             if (_supportMesh) Destroy(_supportMesh);
             if (_previewMesh) Destroy(_previewMesh);
             if (_previewMaterial) Destroy(_previewMaterial);

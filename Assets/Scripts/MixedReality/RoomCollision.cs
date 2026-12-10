@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using Meta.XR.MRUtilityKit;
 using UnityEngine;
 
@@ -8,6 +8,53 @@ namespace RoomBattle
     {
         private readonly List<GameObject> _parts = new();
         private readonly List<Mesh> _planeMeshes = new();
+        private bool _visible;
+        private Material _virtualMaterial;
+
+        public void SetVisible(bool visible)
+        {
+            _visible = visible;
+            foreach (var part in _parts)
+            {
+                if (!part) continue;
+                var renderer = part.GetComponentInChildren<MeshRenderer>();
+                if (!renderer && visible)
+                {
+                    var shader = Shader.Find("Sprites/Default");
+                    if (!shader) continue;
+                    if (!_virtualMaterial)
+                        _virtualMaterial = new Material(shader) { color = new Color(0.21f, 0.28f, 0.34f) };
+                    var meshCollider = part.GetComponent<MeshCollider>();
+                    if (meshCollider)
+                    {
+                        part.AddComponent<MeshFilter>().sharedMesh = meshCollider.sharedMesh;
+                        renderer = part.AddComponent<MeshRenderer>();
+                    }
+                    else
+                    {
+                        var box = part.GetComponent<BoxCollider>();
+                        if (!box) continue;
+                        var visual = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                        visual.name = "Virtual room surface";
+                        visual.transform.SetParent(part.transform, false);
+                        visual.transform.localPosition = box.center;
+                        visual.transform.localScale = box.size;
+                        var collider = visual.GetComponent<Collider>();
+                        collider.enabled = false;
+                        Object.Destroy(collider);
+                        renderer = visual.GetComponent<MeshRenderer>();
+                    }
+                    renderer.sharedMaterial = _virtualMaterial;
+                }
+                if (renderer) renderer.enabled = visible;
+            }
+        }
+
+        public void Dispose()
+        {
+            Rebuild(null);
+            if (_virtualMaterial) Object.Destroy(_virtualMaterial);
+        }
 
         public int Rebuild(MRUKRoom room, bool useGlobalMesh = false)
         {
@@ -46,6 +93,7 @@ namespace RoomBattle
                 if (_parts.Count > 0)
                 {
                     Debug.Log($"ROOM_BATTLE_COLLISION: Scene Mesh ({_parts.Count})");
+                    SetVisible(_visible);
                     return _parts.Count;
                 }
             }
@@ -75,6 +123,7 @@ namespace RoomBattle
                 }
             }
             Debug.Log($"ROOM_BATTLE_COLLISION: semantic anchors ({_parts.Count})");
+            SetVisible(_visible);
             return _parts.Count;
         }
 

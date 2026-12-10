@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using UnityEditor;
 using UnityEditor.Android;
@@ -46,6 +46,7 @@ public static class RoomBattleBuild
         PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
         PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
         PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel32;
+        PlayerSettings.Android.targetSdkVersion = (AndroidSdkVersions)35;
         EditorUserBuildSettings.buildAppBundle = false;
 
         var output = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Builds", "RoomBattle-MR.apk"));

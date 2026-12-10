@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 
 namespace RoomBattle
@@ -36,7 +36,8 @@ namespace RoomBattle
                 tint.SetColor("_BaseColor", color);
                 item.GetComponent<Renderer>().SetPropertyBlock(tint);
                 var marker = RoomBattleArt.AddPackSprite(item.transform, medical ? "props/medkit" : "props/ammo", 1.1f, 2);
-                marker.transform.localPosition = Vector3.up * 1.1f;
+                if (marker.sprite) item.GetComponent<Renderer>().enabled = false;
+                marker.transform.localPosition = Vector3.up * 0.25f;
                 marker.gameObject.AddComponent<SupplyMarker>();
                 _items.Add((item, medical, lane));
                 if (animateDrop && !dropPlaced)
@@ -94,6 +95,14 @@ namespace RoomBattle
             _canopy.SetParent(item.transform, false);
             _canopy.localPosition = Vector3.up * 2f;
             _canopy.localScale = new Vector3(2.1f, 0.65f, 2.1f);
+            var parachute = RoomBattleArt.GetPackSprite("props/parachute");
+            if (parachute)
+            {
+                canopy.GetComponent<Renderer>().enabled = false;
+                _canopy.localScale = Vector3.one * 2.1f;
+                canopy.AddComponent<SpriteRenderer>().sprite = parachute;
+                canopy.AddComponent<SupplyMarker>();
+            }
             return true;
         }
 
