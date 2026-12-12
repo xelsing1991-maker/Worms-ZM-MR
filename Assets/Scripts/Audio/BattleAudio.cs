@@ -9,6 +9,9 @@ namespace RoomBattle
         private static AudioClip _blast;
         private static AudioClip _sniper;
 
+        internal static void Warn(Vector3 point) =>
+            Play(point, _throw ? _throw : (_throw = Create("Throw", 0.13f, 440f, 210f, 0.22f)), 0.36f, false);
+
         public static void Launch(Vector3 point, WeaponType weapon)
         {
             if (WeaponBalance.Get(weapon).hitscan)
@@ -25,21 +28,26 @@ namespace RoomBattle
             Play(point, _blast ? _blast : (_blast = Create("Toy explosion", 0.52f, 115f, 30f, 0.50f)), volume);
         }
 
-        private static void Play(Vector3 point, AudioClip clip, float volume)
+        private static readonly AudioSource[] Voices = new AudioSource[10];
+        private static int _voice;
+        private static void Play(Vector3 point, AudioClip clip, float volume, bool spatial = true)
         {
-            var emitter = new GameObject(clip.name);
-            emitter.transform.position = point;
-            var source = emitter.AddComponent<AudioSource>();
+            _voice = (_voice + 1) % Voices.Length;
+            var source = Voices[_voice];
+            if (!source)
+            {
+                source = Voices[_voice] = new GameObject("Battle audio").AddComponent<AudioSource>();
+                source.playOnAwake = false;
+                source.dopplerLevel = 0f;
+                source.rolloffMode = AudioRolloffMode.Linear;
+                source.minDistance = 0.25f;
+                source.maxDistance = 4f;
+            }
+            source.transform.position = point;
+            source.spatialBlend = spatial ? 1f : 0f;
             source.clip = clip;
-            source.playOnAwake = false;
-            source.spatialBlend = 1f;
-            source.dopplerLevel = 0f;
-            source.rolloffMode = AudioRolloffMode.Linear;
-            source.minDistance = 0.25f;
-            source.maxDistance = 4f;
             source.volume = volume;
             source.Play();
-            Object.Destroy(emitter, clip.length + 0.08f);
         }
 
         private static AudioClip Create(string name, float duration, float startHz, float endHz, float noise)

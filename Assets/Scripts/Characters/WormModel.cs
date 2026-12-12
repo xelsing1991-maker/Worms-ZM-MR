@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 
 namespace RoomBattle
 {
@@ -13,6 +13,18 @@ namespace RoomBattle
         private float _recoil;
         private SpriteRenderer _artwork;
         private Sprite _skin;
+        private string _pose;
+        private float _fear, _joy, _squash, _roll, _look, _nextLook;
+        private bool _victory, _defeated;
+        internal void React(bool victory)
+        {
+            if (victory) _victory = true;
+            else _fear = 0.6f;
+        }
+        internal void Defeat() => _defeated = true;
+        internal void Cheer() => _joy = 0.75f;
+        internal void PrepareJump() => _squash = 0.15f;
+        internal void Land() => _squash = 0.21f;
         private static readonly string[] Skins =
         {
             "alert", "angry", "blue", "builder", "camouflage", "cool", "cowboy", "dizzy",
@@ -61,10 +73,22 @@ namespace RoomBattle
                 model._artwork.transform.localPosition = Vector3.up * 0.015f;
                 var flag = RoomBattleArt.AddPackSprite(model._artwork.transform,
                     teamIndex == 0 ? "ui/blue_flag" : "ui/red_flag", 0.22f, 1);
+                if (teamIndex >= 2) flag.color = team;
                 flag.transform.localPosition = new Vector3(0.35f, 0.5f, -0.01f);
             }
-            model._marker = Part(root.transform, "Active marker", new Vector3(0, 0.143f, 0),
-                Vector3.one * 0.016f, team);
+            model._phase = Random.value * 6.28f;
+            model._nextLook = Time.time + Random.Range(1f, 4f);
+            var arrow = RoomBattleArt.GetResourceSprite("MenuIcons/arrow-left");
+            if (arrow)
+            {
+                model._marker = new GameObject("Active marker").transform;
+                model._marker.SetParent(parent, false);
+                var icon = model._marker.gameObject.AddComponent<SpriteRenderer>();
+                icon.sprite = arrow;
+                icon.color = team;
+                model._marker.localScale = Vector3.one * 0.062f;
+            }
+            else model._marker = Part(parent, "Active marker", Vector3.up * 0.25f, Vector3.one * 0.016f, team);
             model.SetActiveMarker(false);
             return model;
         }
@@ -72,22 +96,56 @@ namespace RoomBattle
         public void SetActiveMarker(bool active) => _marker.gameObject.SetActive(active);
         public void Flinch() => _flinch = 1f;
         public void Recoil() => _recoil = 1f;
-        public void SlideFrom(Vector3 offset) => transform.localPosition += offset;
 
-        public void Animate(float movement, bool jumping)
+        public void Animate(float movement, BattleFighter.Motion state)
         {
+            var jumping = state is BattleFighter.Motion.Jumping or BattleFighter.Motion.Falling
+                or BattleFighter.Motion.Knockback or BattleFighter.Motion.Bouncing or BattleFighter.Motion.Sliding;
+            var dt = Time.deltaTime;
+            if (_marker.gameObject.activeSelf)
+            {
+                _marker.localPosition = Vector3.up * (0.25f * BattleFighter.ModelScale + 0.012f * Mathf.Sin(Time.time * 6f));
+                RoomBattleArt.FaceCamera(_marker, Vector3.up);
+                _marker.Rotate(0, 0, 90);
+            }
+            if (Time.time >= _nextLook)
+            {
+                _look = Random.Range(-11f, 11f);
+                _nextLook = Time.time + Random.Range(2f, 6f);
+            }
+            _look = Mathf.MoveTowards(_look, 0f, dt * 10f);
+            _fear -= dt;
+            _joy -= dt;
+            _squash = Mathf.Max(0f, _squash - dt * 1.6f);
+            _roll = jumping && state != BattleFighter.Motion.Jumping
+                ? Mathf.Min(360f, _roll + dt * 470f) : Mathf.MoveTowardsAngle(_roll, 0, dt * 800f);
+            if (!jumping && Mathf.Abs(Mathf.DeltaAngle(_roll, 0)) < 0.1f) _roll = 0f;
             if (_artwork)
             {
-                var pose = _flinch > 0.05f ? "animations/dizzy_hit" :
-                    _recoil > 0.05f ? "animations/fire" : jumping ? "animations/scared" : null;
-                _artwork.sprite = pose == null ? _skin : RoomBattleArt.GetPackSprite(pose) ?? _skin;
-                RoomBattleArt.FaceCamera(_artwork.transform, transform.up);
+                var pose = _defeated ? "animations/defeated" : _victory ? "characters/king" :
+                    _joy > 0f ? "characters/happy" : _flinch > 0.05f ? "animations/dizzy_hit" :
+                    _recoil > 0.05f ? "animations/fire" : jumping || _fear > 0f ? "animations/scared" : null;
+                if (_pose != pose)
+                {
+                    _pose = pose;
+                    _artwork.sprite = pose == null ? _skin : RoomBattleArt.GetPackSprite(pose) ?? _skin;
+                }
+                var art = _artwork.transform;
+                RoomBattleArt.FaceCamera(art, Vector3.up);
+                var sign = Vector3.Dot(transform.forward, art.right) >= 0f ? 1f : -1f;
+                _artwork.flipX = sign < 0f;
+                var wave = Mathf.Sin(_phase);
+                var stretch = 1f + wave * 0.035f - _squash - _flinch * 0.16f + (jumping ? 0.10f : 0f);
+                art.localScale = new Vector3(1f / stretch, stretch, 1f) * 0.17f;
+                art.Rotate(0, 0, _roll + _look + wave * 3f - sign * movement * 12f + (_defeated ? 36f : 0f));
+                art.localPosition = Vector3.up * (0.015f + (_victory || _joy > 0f ? Mathf.Abs(wave) * 0.042f : 0f));
             }
             _phase += Time.deltaTime * Mathf.Lerp(3f, 19f, movement);
             _flinch = Mathf.MoveTowards(_flinch, 0f, Time.deltaTime * 5f);
             transform.localRotation = Quaternion.Euler(-12f * _recoil, 0f, 0f);
             _recoil = Mathf.MoveTowards(_recoil, 0f, Time.deltaTime * 7f);
             transform.localPosition = Vector3.MoveTowards(transform.localPosition, Vector3.zero, Time.deltaTime * 1.1f);
+            if (_artwork) return;
             for (var i = 0; i < _tail.Length; i++)
             {
                 var part = _tail[i];

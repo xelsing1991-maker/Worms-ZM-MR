@@ -1,6 +1,6 @@
 {
   "weapons": [
-    {"name":"Базука","damage":50,"radius":0.45,"ammo":-1,"minSpeed":0.8,"maxSpeed":5,"speedMultiplier":1,"collisionRadius":0.025,"fuse":6,"ballistic":true,"icon":"weapons/bazooka"},
+    {"name":"Базука","damage":50,"radius":0.45,"ammo":-1,"minSpeed":0.8,"maxSpeed":7.5,"speedMultiplier":1,"collisionRadius":0.025,"fuse":6,"ballistic":true,"icon":"weapons/bazooka"},
     {"name":"Граната","damage":50,"radius":0.45,"ammo":-1,"minSpeed":0.4,"maxSpeed":3.2,"speedMultiplier":1,"collisionRadius":0.025,"fuse":2.4,"ballistic":true,"icon":"explosives/grenade"},
     {"name":"Ракетница","damage":65,"radius":0.55,"ammo":3,"minSpeed":1.5,"maxSpeed":5,"speedMultiplier":1,"collisionRadius":0.035,"fuse":6,"ballistic":false,"icon":"weapons/rocket_launcher"},
     {"name":"Снайперская винтовка","damage":60,"range":8,"ammo":2,"hitscan":true,"icon":"weapons/sniper_rifle"},

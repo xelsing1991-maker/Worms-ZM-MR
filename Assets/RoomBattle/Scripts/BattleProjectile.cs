@@ -9,6 +9,7 @@ namespace RoomBattle
     public sealed class BattleProjectile : MonoBehaviour
     {
         private Action<Vector3, WeaponType> _finishedCallback;
+        private Vector3 _planeNormal, _planeOrigin;
         private float _bornAt;
         private float _fuse;
         private bool _finished;
@@ -18,8 +19,12 @@ namespace RoomBattle
         private SpriteRenderer _sprite;
         private RocketSmoke _smoke;
         private static readonly Stack<BattleProjectile> Idle = new();
+        internal static bool InFlight => Active.Count > 0;
         private static readonly List<BattleProjectile> Active = new();
         private Vector3 _wind;
+        private Vector3 _previousPosition;
+        private readonly RaycastHit[] _sweepHits = new RaycastHit[48];
+        private readonly List<Collider> _ignoredColliders = new();
         private bool _placed;
         internal const float GrenadeBounce = 0.58f;
         internal const float GrenadeFriction = 0.35f;
@@ -49,6 +54,10 @@ namespace RoomBattle
             var go = projectile.gameObject;
             go.name = $"Projectile_{weapon}";
             go.transform.SetPositionAndRotation(position, Quaternion.identity);
+            projectile._planeNormal = shooter && shooter.Lane.SideView ? shooter.Lane.transform.right : Vector3.zero;
+            projectile._planeOrigin = position;
+            velocity = Vector3.ProjectOnPlane(velocity, projectile._planeNormal);
+            projectile._previousPosition = position;
             var collider = projectile._collider;
             collider.enabled = true;
             collider.sharedMaterial = null;
@@ -61,6 +70,8 @@ namespace RoomBattle
                     {
                         bounciness = GrenadeBounce,
                         dynamicFriction = GrenadeFriction,
+                        staticFriction = GrenadeFriction,
+                        frictionCombine = PhysicsMaterialCombine.Average,
                         bounceCombine = PhysicsMaterialCombine.Maximum
                     };
                 }
@@ -74,6 +85,9 @@ namespace RoomBattle
             projectile._sprite.transform.localScale = Vector3.one * (banana ? 0.10f : weapon == WeaponType.HeavyRocket ? 0.16f : 0.11f);
             var body = projectile._body;
             body.useGravity = profile.ballistic;
+            body.interpolation = RigidbodyInterpolation.Interpolate;
+            body.solverIterations = 8;
+            body.solverVelocityIterations = 4;
             body.mass = weapon == WeaponType.HeavyRocket ? 0.06f : 0.025f;
             if (profile.placed)
             {
@@ -99,16 +113,47 @@ namespace RoomBattle
             }
             if (shooter)
                 foreach (var shooterCollider in shooter.GetComponentsInChildren<Collider>())
-                    if (shooterCollider.enabled) Physics.IgnoreCollision(collider, shooterCollider);
+                    if (shooterCollider.enabled)
+                    {
+                        Physics.IgnoreCollision(collider, shooterCollider);
+                        projectile._ignoredColliders.Add(shooterCollider);
+                    }
             BattleAudio.Launch(position, weapon);
             if (weapon == WeaponType.Rocket || weapon == WeaponType.HeavyRocket)
                 projectile._smoke = RocketSmoke.Follow(go.transform);
             return collider;
         }
 
+        internal static void IgnoreSibling(Collider first, Collider second)
+        {
+            if (!first || !second) return;
+            Physics.IgnoreCollision(first, second);
+            first.GetComponent<BattleProjectile>()._ignoredColliders.Add(second);
+            second.GetComponent<BattleProjectile>()._ignoredColliders.Add(first);
+        }
+
         private void FixedUpdate()
         {
-            if (!_finished && !_placed) _body.AddForce(_wind, ForceMode.Acceleration);
+            if (_finished || _placed) return;
+            if (_planeNormal != Vector3.zero && !_body.IsSleeping())
+            {
+                var drift = Vector3.Dot(_body.position - _planeOrigin, _planeNormal);
+                if (Mathf.Abs(drift) > 0.00001f) _body.position -= _planeNormal * drift;
+                _body.linearVelocity = Vector3.ProjectOnPlane(_body.linearVelocity, _planeNormal);
+            }
+            if (!IsTimedGrenade(_weapon))
+            {
+                var current = _body.position;
+                var path = current - _previousPosition;
+                if (ShotCollision.TryFindContact(_previousPosition, path, _collider.radius,
+                        transform, _sweepHits, out var contact, ignoredColliders: _ignoredColliders))
+                {
+                    Finish(contact.point);
+                    return;
+                }
+                _previousPosition = current;
+            }
+            if (!_body.IsSleeping() && _wind.sqrMagnitude > 0f) _body.AddForce(_wind, ForceMode.Acceleration);
         }
 
         private void Update()
@@ -157,7 +202,22 @@ namespace RoomBattle
         {
             _finished = true;
             Active.Remove(this);
+            foreach (var ignored in _ignoredColliders)
+            {
+                if (!ignored) continue;
+                var sibling = ignored.GetComponent<BattleProjectile>();
+                if (sibling) sibling._ignoredColliders.Remove(_collider);
+                if (ignored.enabled && ignored.gameObject.activeInHierarchy)
+                    Physics.IgnoreCollision(_collider, ignored, false);
+            }
+            _ignoredColliders.Clear();
             _collider.enabled = false;
+            if (!_body.isKinematic)
+            {
+                _body.linearVelocity = Vector3.zero;
+                _body.angularVelocity = Vector3.zero;
+                _body.Sleep();
+            }
             if (_smoke) _smoke.Detach();
             _smoke = null;
         }

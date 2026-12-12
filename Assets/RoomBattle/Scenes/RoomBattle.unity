@@ -302,6 +302,30 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b8fcc13febdd1d4428556230b9baa167, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  landscape:
+    layout: 0
+    seed: 0
+    maximumHeight: 0.52
+    frequency: 1.12
+    slope: 0.26
+    density: 0.78
+    islands: 4
+    caves: 2
+    bridges: 2
+    scale: 1
+    cliffChance: 0.48
+  teamCount: 2
+  initialTeamSize: 4
+  initialHealth: 100
+  turnSeconds: 45
+  retreatSeconds: 3
+  matchSeconds: 900
+  suddenDeath: 3
+  healthDrain: 5
+  waterBelowFloor: 0.18
+  risePerTurn: 0.035
+  riseSpeed: 0.08
+  supplyInterval: 3
 --- !u!4 &1810123645
 Transform:
   m_ObjectHideFlags: 0

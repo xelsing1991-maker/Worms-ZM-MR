@@ -5,7 +5,7 @@ namespace RoomBattle
 {
     internal sealed class ManualArenaGround : MonoBehaviour
     {
-        private const int Resolution = 256;
+        private int Resolution { get; set; }
         private Mesh _mesh;
         private Texture2D _texture;
         private Material _material;
@@ -19,6 +19,7 @@ namespace RoomBattle
         internal void Initialize(BattleLane lane, float width, IReadOnlyList<Vector3> outline)
         {
             _lane = lane;
+            Resolution = width <= 0.2f && lane.IsProcedural ? 64 : 256;
             var half = new Vector2(width, lane.Length) * 0.5f;
             var polygon = outline == null
                 ? new[] { -half, new Vector2(-half.x, half.y), half, new Vector2(half.x, -half.y) }
@@ -70,37 +71,21 @@ namespace RoomBattle
             ResetDamage();
         }
 
-        internal void MarkBlast(Vector3 worldPoint, float radius)
+        internal void Cut(Rect hole)
         {
             if (!_texture) return;
-            var height = Vector3.Dot(worldPoint - _lane.transform.position, _lane.Normal);
-            radius *= 0.7f;
-            if (Mathf.Abs(height) >= radius) return;
-            radius = Mathf.Sqrt(radius * radius - height * height);
-            var center = ToPlane(worldPoint) - _min;
-            var pixel = new Vector2(_size.x / Resolution, _size.y / Resolution);
-            var minX = Mathf.Max(0, Mathf.FloorToInt((center.x - radius) / pixel.x));
-            var maxX = Mathf.Min(Resolution - 1, Mathf.CeilToInt((center.x + radius) / pixel.x));
-            var minY = Mathf.Max(0, Mathf.FloorToInt((center.y - radius) / pixel.y));
-            var maxY = Mathf.Min(Resolution - 1, Mathf.CeilToInt((center.y + radius) / pixel.y));
-            var changed = false;
-            for (var y = minY; y <= maxY; y++)
-            for (var x = minX; x <= maxX; x++)
-            {
-                var delta = new Vector2((x + 0.5f) * pixel.x, (y + 0.5f) * pixel.y) - center;
-                var edge = Mathf.PerlinNoise(x * 0.32f, y * 0.32f) * 0.20f + 0.8f;
-                var depth = 1f - delta.magnitude / (radius * edge);
-                if (depth <= 0f) continue;
-                var index = y * Resolution + x;
-                var soil = Color.Lerp(new Color(0.39f, 0.25f, 0.13f), new Color(0.16f, 0.10f, 0.06f), depth);
-                var mark = (Color32)Color.Lerp(_grass[index], soil, Mathf.Clamp01(depth * 6f));
-                if (mark.g >= _surface[index].g) continue;
-                _surface[index] = mark;
-                changed = true;
-            }
-            if (!changed) return;
+            var x0 = Mathf.Clamp(Mathf.RoundToInt((hole.xMin + 0.5f) * Resolution), 0, Resolution);
+            var x1 = Mathf.Clamp(Mathf.RoundToInt((hole.xMax + 0.5f) * Resolution), 0, Resolution);
+            var y0 = Mathf.Clamp(Mathf.RoundToInt((hole.yMin + 0.5f) * Resolution), 0, Resolution);
+            var y1 = Mathf.Clamp(Mathf.RoundToInt((hole.yMax + 0.5f) * Resolution), 0, Resolution);
+            for (var y = y0; y < y1; y++)
+            for (var x = x0; x < x1; x++) _surface[y * Resolution + x].a = 0;
             _damaged = true;
-            Upload();
+        }
+
+        internal void FlushCuts()
+        {
+            if (_damaged) Upload();
         }
 
         internal void ResetDamage()

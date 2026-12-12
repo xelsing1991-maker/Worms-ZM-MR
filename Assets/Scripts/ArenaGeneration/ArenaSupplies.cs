@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace RoomBattle
@@ -11,14 +11,65 @@ namespace RoomBattle
         private Vector3 _landing;
         private Vector3 _launch;
         private float _descent;
+        private readonly HashSet<GameObject> _sinking = new();
+        private readonly Dictionary<GameObject, Vector3> _falling = new();
+        private readonly RaycastHit[] _hits = new RaycastHit[24];
+        internal bool Moving => _descending || _falling.Count > 0;
+        internal void DropOne(IReadOnlyList<BattleLane> lanes, float water)
+        {
+            if (Moving || _items.Count >= 12) return;
+            Populate(lanes, single: true, water: water);
+        }
 
-        public void Populate(IReadOnlyList<BattleLane> lanes, bool animateDrop = true, IReadOnlyList<Vector3> reserved = null)
+        internal void CheckSupport(float water)
+        {
+            for (var i = _items.Count - 1; i >= 0; i--)
+            {
+                var (item, medical, lane) = _items[i];
+                if (!item || item == _descending) continue;
+                var origin = item.transform.position;
+                var count = Physics.RaycastNonAlloc(origin, Vector3.down, _hits, Mathf.Max(0f, origin.y - water),
+                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+                var distance = float.PositiveInfinity;
+                Vector3 target = default;
+                for (var j = 0; j < count; j++)
+                {
+                    var hit = _hits[j];
+                    if (hit.distance >= distance || hit.normal.y < 0.72f ||
+                        hit.collider.GetComponentInParent<BattleFighter>() || hit.collider.attachedRigidbody) continue;
+                    target = hit.point + Vector3.up * 0.028f;
+                    distance = hit.distance;
+                }
+                if (float.IsInfinity(distance))
+                {
+                    if (!float.IsInfinity(water) && origin.y > water)
+                    {
+                        _sinking.Add(item);
+                        _falling[item] = new Vector3(origin.x, water, origin.z);
+                        continue;
+                    }
+                    _falling.Remove(item);
+                    _sinking.Remove(item);
+                    item.SetActive(false);
+                    Object.Destroy(item);
+                    _items.RemoveAt(i);
+                }
+                else if (distance > 0.038f)
+                {
+                    _falling[item] = target;
+                    _items[i] = (item, medical, lane);
+                }
+            }
+        }
+
+        public void Populate(IReadOnlyList<BattleLane> lanes, bool animateDrop = true, IReadOnlyList<Vector3> reserved = null, bool single = false, float water = float.NegativeInfinity)
         {
             Physics.SyncTransforms();
             var dropPlaced = false;
             foreach (var lane in lanes)
             {
-                if (!lane || Random.value < 0.35f) continue;
+                if (!lane || lane.transform.position.y <= water) continue;
+                if (!single && Random.value > (lane.SideView ? Mathf.Min(0.65f,8f/lanes.Count) : 0.65f)) continue;
                 if (!TryFindPickupPosition(lane, reserved, out var center)) continue;
 
                 var medical = Random.value < 0.5f;
@@ -42,6 +93,12 @@ namespace RoomBattle
                 _items.Add((item, medical, lane));
                 if (animateDrop && !dropPlaced)
                     dropPlaced = TryBeginDrop(item, center, lane.Normal);
+                if (single)
+                {
+                    if (dropPlaced) return;
+                    _items.RemoveAt(_items.Count - 1);
+                    Object.Destroy(item);
+                }
             }
         }
 
@@ -49,8 +106,8 @@ namespace RoomBattle
         {
             for (var attempt = 0; attempt < 6; attempt++)
             {
-                var point = lane.SurfacePoint(Random.Range(lane.MinDistance, lane.MaxDistance),
-                    Random.Range(lane.MinSide, lane.MaxSide), 0f);
+                var point = lane.GroundPoint(Random.Range(lane.MinDistance, lane.MaxDistance),
+                    Random.Range(lane.MinSide, lane.MaxSide));
                 var candidate = point + lane.Normal * 0.028f;
                 var crowded = _items.Exists(item => item.Item && (item.Item.transform.position - candidate).sqrMagnitude < 0.0036f);
                 if (reserved != null)
@@ -100,14 +157,27 @@ namespace RoomBattle
             {
                 canopy.GetComponent<Renderer>().enabled = false;
                 _canopy.localScale = Vector3.one * 2.1f;
-                canopy.AddComponent<SpriteRenderer>().sprite = parachute;
+                RoomBattleArt.AddPackSprite(_canopy, "props/parachute", 1f);
                 canopy.AddComponent<SupplyMarker>();
             }
             return true;
         }
 
-        public void Tick(float deltaTime)
+        public void Tick(float deltaTime, float water)
         {
+            if (_falling.Count > 0)
+                for (var i = _items.Count - 1; i >= 0; i--)
+                {
+                    var item = _items[i].Item;
+                    if (!item || !_falling.TryGetValue(item, out var end)) continue;
+                    item.transform.position = Vector3.MoveTowards(item.transform.position, end, deltaTime * 0.85f);
+                    if (item.transform.position != end) continue;
+                    _falling.Remove(item);
+                    if (!_sinking.Remove(item)) continue;
+                    item.SetActive(false);
+                    Object.Destroy(item);
+                    _items.RemoveAt(i);
+                }
             if (!_descending) return;
             _descent = Mathf.Min(1f, _descent + deltaTime / 2.2f);
             _descending.transform.localPosition = Vector3.Lerp(_launch, _landing, _descent);
@@ -115,6 +185,7 @@ namespace RoomBattle
             Object.Destroy(_canopy.gameObject);
             _descending = null;
             _canopy = null;
+            CheckSupport(water);
         }
 
         public int Collect(BattleFighter fighter)
@@ -124,9 +195,9 @@ namespace RoomBattle
             {
                 var (item, medical, _) = _items[i];
                 if (!item) { _items.RemoveAt(i); continue; }
-                if (item == _descending) continue;
+                if (item == _descending || _falling.ContainsKey(item)) continue;
                 if ((item.transform.position - fighter.transform.position).sqrMagnitude > 0.065f * 0.065f ||
-                    (medical && fighter.Health >= 100)) continue;
+                    (medical && fighter.Health >= fighter.MaxHealth)) continue;
                 if (medical) fighter.Heal(25);
                 else ammo++;
                 item.SetActive(false);
@@ -142,12 +213,13 @@ namespace RoomBattle
             var best = maxDistance;
             foreach (var (item, medical, lane) in _items)
             {
-                if (!item || !medical || item == _descending || lane != fighter.Lane) continue;
-                var delta = Vector3.ProjectOnPlane(item.transform.position - fighter.transform.position, lane.Normal);
+                if (!item || !medical || item == _descending || _falling.ContainsKey(item) || !lane) continue;
+                if (Mathf.Abs(item.transform.position.y - fighter.transform.position.y) > 0.09f) continue;
+                var delta = Vector3.ProjectOnPlane(item.transform.position - fighter.transform.position, fighter.Lane.Normal);
                 var distance = delta.magnitude;
                 if (distance >= best || !fighter.CanWalkTo(fighter.transform.position + delta)) continue;
                 best = distance;
-                offset = new Vector2(Vector3.Dot(delta, lane.Tangent), Vector3.Dot(delta, lane.transform.right));
+                offset = new Vector2(Vector3.Dot(delta, fighter.Lane.Tangent), Vector3.Dot(delta, fighter.Lane.transform.right));
             }
             return best < maxDistance;
         }
@@ -157,6 +229,8 @@ namespace RoomBattle
             foreach (var (item, _, _) in _items)
                 if (item) { item.SetActive(false); Object.Destroy(item); }
             _items.Clear();
+            _falling.Clear();
+            _sinking.Clear();
             _descending = null;
             _canopy = null;
         }

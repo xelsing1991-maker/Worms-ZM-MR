@@ -1,19 +1,44 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace RoomBattle
 {
-    internal sealed class ArenaCover
+    internal sealed partial class ArenaCover
     {
         private readonly List<(GameObject Object, int Health)> _obstacles = new();
+        private readonly List<(GameObject Object, int Health)> _opening = new();
+        private readonly List<Sprite> _slices = new();
         private readonly List<int> _remaining = new();
+        internal readonly Queue<(Vector3 Point, bool Barrel)> Chain = new();
+        private readonly List<Collider> _contacts = new();
         public int Count => _obstacles.Count;
+
+        // Сначала пара крупных силуэтов, затем родственные детали из того же каталога.
+        private static readonly int[][] Themes = {
+            new[] { 7,4,0,5,6,17,33,37,11,40,46 },
+            new[] { 1,3,27,32,17,20,34,41,45 },
+            new[] { 14,24,10,13,28,29,35,38,42,47,48,49 },
+            new[] { 9,26,12,19,23,36,11,16,43,44 },
+            new[] { 4,21,2,8,17,37,40,45 },
+            new[] { 24,14,18,25,31,39,15,16,41,42 },
+            new[] { 7,0,5,20,30,33,34,40,46 },
+            new[] { 3,23,8,22,17,32,43,44 }
+        };
+        private int[] _theme;
+        internal int Landmarks { get; private set; }
+
+        private readonly List<(BattleLane Lane,Vector3 Center)> _tops = new();
+        internal void SampleTops(List<Vector3> samples)
+        {
+            foreach (var top in _tops)
+                if (top.Lane && ArenaDeployment.CanStand(top.Center,top.Lane)) samples.Add(top.Center);
+        }
 
         private ArenaObjectCatalog.Entry NextType()
         {
             if (_remaining.Count == 0)
             {
-                for (var i = 0; i < ArenaObjectCatalog.Entries.Length; i++) _remaining.Add(i);
+                _remaining.AddRange(_theme);
                 for (var i = _remaining.Count - 1; i > 0; i--)
                 {
                     var other = Random.Range(0, i + 1);
@@ -26,36 +51,64 @@ namespace RoomBattle
             return ArenaObjectCatalog.Entries[index];
         }
 
-        public void Populate(IReadOnlyList<BattleLane> lanes, IReadOnlyList<Vector3> reserved = null)
+        public void Populate(IReadOnlyList<BattleLane> lanes, IReadOnlyList<Vector3> reserved = null, float density = 1f, bool landmarks = false)
         {
+            _theme ??= Themes[Random.Range(0, Themes.Length)];
             Physics.SyncTransforms();
-            foreach (var lane in lanes)
+            var surfaces = new List<BattleLane>();
+            foreach (var lane in lanes) if (lane && lane.isActiveAndEnabled) surfaces.Add(lane);
+            // Populate small elevated surfaces before the floor consumes the object budget.
+            surfaces.Sort((a, b) => b.transform.position.y.CompareTo(a.transform.position.y));
+            foreach (var lane in surfaces)
             {
-                if (!lane || lane.Length < 0.25f || lane.Width < 0.09f) continue;
-                var area = Mathf.Max(0f, lane.MaxDistance - lane.MinDistance) * lane.Width;
-                var count = Mathf.Clamp(Mathf.CeilToInt(area * 2.4f), 1, lane.IsManual ? 32 : 10);
+                if (!lane || lane.Length < 0.20f || lane.Width < 0.16f) continue;
+                if (landmarks && Landmarks >= 2) break;
+                if (landmarks && (lane.Relief == null || lane.Relief.Shelves.Count == 0)) continue;
+                var area = lane.AvailableArea;
+                if (area <= 0f) continue;
+                var count = Mathf.Clamp(Mathf.CeilToInt(area * 2.4f * Mathf.Clamp(density, 0.25f, 2f)), 1, 64);
+                count = landmarks ? Mathf.Min(2-Landmarks,lane.Relief.Shelves.Count) : Mathf.Min(count, 64 - _obstacles.Count);
+                if (count <= 0) break;
                 var placed = 0;
-                for (var attempt = 0; attempt < count * 16 && placed < count; attempt++)
+                for (var attempt = 0; attempt < count * (landmarks ? 5 : 16) && placed < count; attempt++)
                 {
-                    var type = NextType();
+                    var type = landmarks ? ArenaObjectCatalog.Entries[_theme[(Landmarks + 2*(attempt/2)) % _theme.Length]] : NextType();
+                    if (landmarks && (type.Path.EndsWith("barrel") || type.Path.EndsWith("fuel_can"))) continue;
                     var sprite = type.Sprite;
                     if (!sprite) continue;
-                    var width = Mathf.Min(type.Width * Random.Range(0.8f, 1.15f), lane.Width * 0.7f);
+                    var width = Mathf.Min(type.Width * Random.Range(0.8f, 1.15f), Mathf.Min(lane.Width * 0.7f, lane.Width - 0.10f));
+                    if (landmarks) width = Random.Range(0.315f,0.368f);
+                    if (width < 0.05f) continue;
                     var height = width * sprite.bounds.size.y / sprite.bounds.size.x;
+                    if (landmarks && height > 0.17f)
+                    {
+                        width *= 0.17f / height;
+                        height = 0.17f;
+                        if (width < 0.225f) continue;
+                    }
                     var depth = Mathf.Clamp(width * 0.32f, 0.035f, 0.14f);
+                    if (landmarks) depth = Mathf.Max(depth,0.096f);
                     var size = new Vector3(width, height, depth);
                     var halfSize = size * 0.5f;
-                    var foot = lane.SurfacePoint(Random.Range(lane.MinDistance, lane.MaxDistance),
-                        Random.Range(lane.MinSide, lane.MaxSide), 0f);
-                    var center = foot + lane.Normal * (halfSize.y + 0.006f);
-                    var rotation = lane.transform.rotation;
-                    var camera = Camera.main;
-                    if (camera)
+                    var foot = lane.GroundPoint(Random.Range(lane.MinDistance, lane.MaxDistance),
+                        Random.Range(lane.MinSide, lane.MaxSide));
+                    if (landmarks)
                     {
-                        var towardCamera = Vector3.ProjectOnPlane(camera.transform.position - center, lane.Normal);
-                        if (towardCamera.sqrMagnitude > 0.001f)
-                            rotation = Quaternion.LookRotation(towardCamera.normalized, lane.Normal);
+                        var pad = lane.Relief.Shelves[attempt % lane.Relief.Shelves.Count];
+                        foot = lane.GroundPoint(pad.y,pad.x);
                     }
+                    else if (lane.Relief != null && lane.Relief.Reserved(foot, width * 0.5f)) continue;
+                    var center = foot + lane.Normal * (halfSize.y + (landmarks ? 0.001f : 0.006f));
+                    if (reserved != null && (type.Path.EndsWith("barrel") || type.Path.EndsWith("fuel_can")))
+                    {
+                        var nearSpawn = false;
+                        foreach (var spawn in reserved)
+                            if ((spawn-center).sqrMagnitude < 0.36f * 0.36f) { nearSpawn = true; break; }
+                        if (nearSpawn) continue;
+                    }
+                    var yaw = lane.Length > lane.Width ? 90f : 0f;
+                    var rotation = lane.transform.rotation * Quaternion.Euler(0f,
+                        yaw + (lane.SideView ? 0f : Random.Range(-6f,6f)),0f);
                     var objectRight = rotation * Vector3.right;
                     var objectForward = rotation * Vector3.forward;
                     var footprint = new Vector3(
@@ -64,33 +117,64 @@ namespace RoomBattle
                         halfSize.y,
                         Mathf.Abs(Vector3.Dot(objectRight, lane.Tangent)) * halfSize.x +
                         Mathf.Abs(Vector3.Dot(objectForward, lane.Tangent)) * halfSize.z);
+                    if (footprint.x * 2f > lane.Width - 0.018f) continue;
                     if (!lane.HasSupportedFootprint(foot, footprint.x + 0.012f, footprint.z + 0.012f)) continue;
                     if (IntersectsReservedSpawn(lane, center, footprint, reserved)) continue;
-                    if (Physics.CheckBox(center, halfSize + Vector3.one * 0.004f, rotation,
+                    if (Physics.CheckBox(center, halfSize + (landmarks ? new Vector3(0.004f,0.0005f,0.004f) : Vector3.one * 0.004f), rotation,
                             Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) continue;
 
-                    var obstacle = new GameObject(System.IO.Path.GetFileName(type.Path));
-                    obstacle.transform.SetParent(lane.transform.parent, false);
-                    obstacle.transform.SetPositionAndRotation(center,
-                        rotation * Quaternion.Euler(0f, Random.value < 0.5f ? 0f : 180f, 0f));
-                    obstacle.transform.localScale = size;
-                    var face = new GameObject("Object artwork");
-                    face.transform.SetParent(obstacle.transform, false);
-                    var renderer = face.AddComponent<SpriteRenderer>();
-                    renderer.sprite = sprite;
-                    face.transform.localScale = new Vector3(1f / sprite.bounds.size.x,
-                        1f / sprite.bounds.size.y, 1f);
-                    foreach (var rect in type.Collision)
-                    {
-                        var collider = obstacle.AddComponent<BoxCollider>();
-                        collider.center = new Vector3(rect.center.x, rect.center.y, 0f);
-                        collider.size = new Vector3(rect.width, rect.height, 1f);
-                    }
-                    _obstacles.Add((obstacle, type.Health));
+                    var obstacle = AddObject(lane,type,sprite,size,center,
+                        rotation * Quaternion.Euler(0f, Random.value < 0.5f ? 0f : 180f, 0f),type.Collision);
+                    if (landmarks) Landmarks++;
                     placed++;
                     Physics.SyncTransforms();
+                    if (landmarks)
+                    {
+                        // Выбираем опору по реальным ступеням силуэта, не по прямоугольнику спрайта.
+                        bool supported=false;
+                        for (int sample=-2;sample<=2;sample++)
+                        {
+                            var ray=center+objectRight*(sample*width*0.16f)+lane.Normal*(halfSize.y+0.02f);
+                            if (!Physics.Raycast(ray,-lane.Normal,out var hit,height+0.021f,1<<10,
+                                QueryTriggerInteraction.Ignore) || hit.transform!=obstacle.transform) continue;
+                            var standing=hit.point+lane.Normal*BattleFighter.StandingHeight;
+                            if (!ArenaDeployment.CanStand(standing,lane)) continue;
+                            _tops.Add((lane,standing));
+                            supported=true;
+                            break;
+                        }
+                        if (!supported)
+                        {
+                            _obstacles.RemoveAt(_obstacles.Count-1);
+                            Remove(obstacle);
+                            placed--;
+                            Landmarks--;
+                        }
+                    }
                 }
             }
+        }
+
+        private GameObject AddObject(BattleLane lane,ArenaObjectCatalog.Entry type,Sprite sprite,
+            Vector3 size,Vector3 center,Quaternion rotation,Rect[] collision)
+        {
+            var obstacle = new GameObject(System.IO.Path.GetFileName(type.Path));
+            obstacle.layer = 10;
+            obstacle.transform.SetParent(lane.transform.parent,false);
+            obstacle.transform.SetPositionAndRotation(center,rotation);
+            obstacle.transform.localScale=size;
+            var face=new GameObject("Object artwork");
+            face.transform.SetParent(obstacle.transform,false);
+            face.AddComponent<SpriteRenderer>().sprite=sprite;
+            face.transform.localScale=new Vector3(1f/sprite.bounds.size.x,1f/sprite.bounds.size.y,1f);
+            foreach (var rect in collision)
+            {
+                var collider=obstacle.AddComponent<BoxCollider>();
+                collider.center=new Vector3(rect.center.x,rect.center.y,0f);
+                collider.size=new Vector3(rect.width,rect.height,1f);
+            }
+            _obstacles.Add((obstacle,type.Health));
+            return obstacle;
         }
 
         private static bool IntersectsReservedSpawn(BattleLane lane, Vector3 center, Vector3 halfSize,
@@ -101,11 +185,138 @@ namespace RoomBattle
             {
                 var delta = point - center;
                 if (Mathf.Abs(Vector3.Dot(delta, lane.Normal)) < halfSize.y + BattleFighter.StandingHeight &&
-                    Mathf.Abs(Vector3.Dot(delta, lane.Tangent)) < halfSize.z + BattleFighter.BodyRadius + 0.035f &&
-                    Mathf.Abs(Vector3.Dot(delta, lane.transform.right)) < halfSize.x + BattleFighter.BodyRadius + 0.035f)
+                    Mathf.Abs(Vector3.Dot(delta, lane.Tangent)) < halfSize.z + BattleFighter.BodyRadius + 0.12f &&
+                    Mathf.Abs(Vector3.Dot(delta, lane.transform.right)) < halfSize.x + BattleFighter.BodyRadius + 0.12f)
                     return true;
             }
             return false;
+        }
+
+        internal void SaveLayout()
+        {
+            _opening.Clear();
+            _opening.AddRange(_obstacles);
+        }
+
+        internal void RestoreLayout()
+        {
+            foreach (var (obj, _) in _obstacles)
+                if (obj && obj.name == "Segment") Remove(obj);
+            _obstacles.Clear();
+            foreach (var entry in _opening)
+            {
+                if (!entry.Object) continue;
+                entry.Object.SetActive(true);
+                _obstacles.Add(entry);
+            }
+            ReleaseSlices();
+            Physics.SyncTransforms();
+        }
+
+        private void ReleaseSlices()
+        {
+            foreach (var sprite in _slices) if (sprite) Object.Destroy(sprite);
+            _slices.Clear();
+        }
+
+        // Разрезаем только задетый крупный спрайт. Прямоугольники коллизии
+        // обрезаем по тем же границам, сохраняя исходные проёмы.
+        private void Split(int index, Vector3 hit, float radius)
+        {
+            var (original, hp) = _obstacles[index];
+            var sourceRenderer = original.GetComponentInChildren<SpriteRenderer>();
+            var source = sourceRenderer.sprite;
+            var size = original.transform.localScale;
+            original.GetComponents(_contacts);
+            Vector3 closest=hit;
+            float best=float.PositiveInfinity;
+            foreach (var box in _contacts)
+            {
+                var point=box.ClosestPoint(hit);
+                float distance=(point-hit).sqrMagnitude;
+                if (distance<best) { best=distance; closest=point; }
+            }
+            var local=original.transform.InverseTransformPoint(closest);
+            float cut=Mathf.Clamp(radius*0.42f,0.042f,0.16f);
+            float left=Mathf.Max(-0.5f,local.x-cut/size.x);
+            float right=Mathf.Min(0.5f,local.x+cut/size.x);
+            float bottom=Mathf.Max(-0.5f,local.y-cut/size.y);
+            float top=Mathf.Min(0.5f,local.y+cut/size.y);
+            // Четыре непересекающихся участка вокруг локального выреза.
+            Keep(-0.5f,-0.5f,left,0.5f);
+            Keep(right,-0.5f,0.5f,0.5f);
+            Keep(left,-0.5f,right,bottom);
+            Keep(left,top,right,0.5f);
+
+            void Keep(float x0,float y0,float x1,float y1)
+            {
+                float w=x1-x0, h=y1-y0;
+                var pixel=source.rect;
+                if (w*size.x<0.008f || h*size.y<0.008f || pixel.width*w<1 || pixel.height*h<1) return;
+                float cx=(x0+x1)*0.5f, cy=(y0+y1)*0.5f;
+                GameObject part=null;
+                foreach (BoxCollider box in _contacts)
+                {
+                    var lo=box.center-box.size*0.5f;
+                    var hi=box.center+box.size*0.5f;
+                    float a=Mathf.Max(x0,lo.x), b=Mathf.Min(x1,hi.x);
+                    float c=Mathf.Max(y0,lo.y), d=Mathf.Min(y1,hi.y);
+                    if (b-a<0.0001f || d-c<0.0001f) continue;
+                    if (!part)
+                    {
+                        part=new GameObject("Segment");
+                        part.layer=original.layer;
+                        part.transform.SetParent(original.transform.parent,false);
+                        part.transform.SetPositionAndRotation(original.transform.TransformPoint(cx,cy,0f),original.transform.rotation);
+                        part.transform.localScale=new Vector3(size.x*w,size.y*h,size.z);
+                    }
+                    var piece=part.AddComponent<BoxCollider>();
+                    piece.center=new Vector3(((a+b)*0.5f-cx)/w,((c+d)*0.5f-cy)/h,0f);
+                    piece.size=new Vector3((b-a)/w,(d-c)/h,1f);
+                }
+                if (!part) return;
+                var rect=Rect.MinMaxRect(pixel.x+(x0+0.5f)*pixel.width,pixel.y+(y0+0.5f)*pixel.height,
+                    Mathf.Min(source.texture.width,pixel.x+(x1+0.5f)*pixel.width),
+                    Mathf.Min(source.texture.height,pixel.y+(y1+0.5f)*pixel.height));
+                var sprite=Sprite.Create(source.texture,rect,Vector2.one*0.5f,source.pixelsPerUnit,0,SpriteMeshType.FullRect);
+                _slices.Add(sprite);
+                var art=new GameObject("Object artwork");
+                art.transform.SetParent(part.transform,false);
+                art.transform.localScale=new Vector3(1f/sprite.bounds.size.x,1f/sprite.bounds.size.y,1f);
+                var renderer=art.AddComponent<SpriteRenderer>();
+                renderer.sprite=sprite;
+                renderer.sortingOrder=sourceRenderer.sortingOrder;
+                _obstacles.Add((part,Mathf.Max(1,Mathf.CeilToInt(hp*Mathf.Max(w,h)))));
+            }
+            if (original.name=="Segment") Remove(original);
+            else original.SetActive(false);
+            _obstacles.RemoveAt(index);
+            ShotFlash.Show("effects/debris", hit, 0.12f, 0.3f);
+        }
+
+        public void ApplyHit(Collider hit, int damage)
+        {
+            if (!hit || damage <= 0) return;
+            for (var i = 0; i < _obstacles.Count; i++)
+            {
+                if (_obstacles[i].Object != hit.gameObject) continue;
+                DamageAt(i, damage);
+                return;
+            }
+        }
+
+        private void DamageAt(int index, int damage)
+        {
+            var (obstacle, health) = _obstacles[index];
+            health -= damage;
+            if (health > 0) { _obstacles[index] = (obstacle, health); return; }
+            ShotFlash.Show("effects/debris", obstacle.transform.position,
+                Mathf.Max(obstacle.transform.localScale.x, 0.08f), 0.3f);
+            if (obstacle.name.EndsWith("barrel", System.StringComparison.Ordinal) || obstacle.name.EndsWith("fuel_can", System.StringComparison.Ordinal))
+                Chain.Enqueue((obstacle.transform.position, true));
+            if (obstacle.name == "Segment") Remove(obstacle);
+            else obstacle.SetActive(false);
+            _obstacles.RemoveAt(index);
         }
 
         public void ApplyBlast(Vector3 point, float radius, float damage)
@@ -113,19 +324,21 @@ namespace RoomBattle
             if (radius <= 0f || damage <= 0f) return;
             for (var i = _obstacles.Count - 1; i >= 0; i--)
             {
-                var (obstacle, health) = _obstacles[i];
+                var (obstacle, _) = _obstacles[i];
                 if (!obstacle) { _obstacles.RemoveAt(i); continue; }
                 var distance = float.PositiveInfinity;
-                foreach (var collider in obstacle.GetComponents<Collider>())
+                var reach = radius + obstacle.transform.localScale.magnitude * 0.5f;
+                if ((obstacle.transform.position - point).sqrMagnitude > reach * reach) continue;
+                obstacle.GetComponents(_contacts);
+                foreach (var collider in _contacts)
                     if (collider.enabled)
                         distance = Mathf.Min(distance, Vector3.Distance(collider.ClosestPoint(point), point));
                 if (distance >= radius) continue;
-                health -= Mathf.CeilToInt(Mathf.Lerp(damage, Mathf.Min(damage, 5f), distance / radius));
-                if (health > 0) { _obstacles[i] = (obstacle, health); continue; }
-                ShotFlash.Show("effects/debris", obstacle.transform.position,
-                    Mathf.Max(obstacle.transform.localScale.x, 0.08f), 0.3f);
-                Remove(obstacle);
-                _obstacles.RemoveAt(i);
+                var amount = Mathf.CeilToInt(Mathf.Lerp(damage, 0f, distance / radius));
+                if (amount >= 12 && Mathf.Max(obstacle.transform.localScale.x,obstacle.transform.localScale.y) > 0.29f &&
+                    !obstacle.name.EndsWith("barrel") && !obstacle.name.EndsWith("fuel_can"))
+                    Split(i, point, radius);
+                else DamageAt(i, amount);
             }
         }
 
@@ -139,8 +352,17 @@ namespace RoomBattle
         public void Clear()
         {
             foreach (var (obstacle, _) in _obstacles)
-                if (obstacle) Remove(obstacle);
+                if (obstacle && (_opening.Count == 0 || obstacle.name == "Segment")) Remove(obstacle);
             _obstacles.Clear();
+            foreach (var (obj, _) in _opening)
+                if (obj) Remove(obj);
+            _opening.Clear();
+            ReleaseSlices();
+            _remaining.Clear();
+            _theme = null;
+            Landmarks = 0;
+            _tops.Clear();
+            Chain.Clear();
         }
 
         private static void Remove(GameObject obstacle)

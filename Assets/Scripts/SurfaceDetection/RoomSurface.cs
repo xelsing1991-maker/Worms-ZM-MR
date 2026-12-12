@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using Meta.XR.MRUtilityKit;
 using UnityEngine;
 
@@ -29,6 +29,46 @@ namespace RoomBattle
             rectangle = Rect.MinMaxRect(volume.min.x, volume.min.y, volume.max.x, volume.max.y);
             depth = volume.max.z;
             return IsPlayable(rectangle);
+        }
+
+        // A furniture anchor need not point upward: choose its highest upward-facing box face.
+        public static bool TryGetTopSurface(MRUKAnchor anchor, out Vector3[] outline)
+        {
+            outline = null;
+            if (!anchor || anchor.HasAnyLabel(MRUKAnchor.SceneLabels.GLOBAL_MESH)) return false;
+            if (TryGet(anchor, out var rect, out var depth, out var isPlane) && isPlane)
+            {
+                var boundary = ReadPlaneBoundary(anchor, out _);
+                if (anchor.PlaneBoundary2D?.Count >= 3 && boundary == null) return false;
+                boundary ??= new[] { rect.min, new Vector2(rect.xMax, rect.yMin), rect.max,
+                    new Vector2(rect.xMin, rect.yMax) };
+                outline = new Vector3[boundary.Length];
+                for (var i = 0; i < boundary.Length; i++)
+                    outline[i] = anchor.transform.TransformPoint(new Vector3(boundary[i].x, boundary[i].y, depth));
+                return true;
+            }
+            const MRUKAnchor.SceneLabels excluded = MRUKAnchor.SceneLabels.CEILING | MRUKAnchor.SceneLabels.WALL_FACE |
+                MRUKAnchor.SceneLabels.INVISIBLE_WALL_FACE | MRUKAnchor.SceneLabels.INNER_WALL_FACE;
+            if (anchor.HasAnyLabel(excluded) || anchor.VolumeBounds is not Bounds bounds) return false;
+            var axes = new[] { anchor.transform.TransformVector(Vector3.right),
+                anchor.transform.TransformVector(Vector3.up), anchor.transform.TransformVector(Vector3.forward) };
+            var top = 0;
+            for (var i = 1; i < 3; i++)
+                if (Mathf.Abs(Vector3.Dot(axes[i].normalized, Vector3.up)) >
+                    Mathf.Abs(Vector3.Dot(axes[top].normalized, Vector3.up))) top = i;
+            if (Mathf.Abs(Vector3.Dot(axes[top].normalized, Vector3.up)) < 0.94f) return false;
+            var a = (top + 1) % 3;
+            var b = (top + 2) % 3;
+            var extent = bounds.extents;
+            var right = axes[a] * extent[a];
+            var forward = axes[b] * extent[b];
+            if (Mathf.Min(right.magnitude, forward.magnitude) < 0.05f ||
+                Mathf.Max(right.magnitude, forward.magnitude) < 0.08f) return false;
+            var center = anchor.transform.TransformPoint(bounds.center) + axes[top] * extent[top] *
+                Mathf.Sign(Vector3.Dot(axes[top], Vector3.up));
+            outline = new[] { center - right - forward, center + right - forward,
+                center + right + forward, center - right + forward };
+            return true;
         }
 
         private static bool IsPlayable(Rect rectangle) =>

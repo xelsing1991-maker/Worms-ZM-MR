@@ -47,7 +47,7 @@ namespace RoomBattle
 
         private void FaceCamera()
         {
-            var camera = Camera.main;
+            var camera = RoomBattleArt.View;
             if (!camera) return;
             var away = transform.position - camera.transform.position;
             if (away.sqrMagnitude > 0.0001f)

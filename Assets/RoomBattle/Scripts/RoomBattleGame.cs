@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
@@ -10,7 +10,7 @@ using UnityEngine.Android;
 
 namespace RoomBattle
 {
-    public sealed class RoomBattleGame : MonoBehaviour
+    public sealed partial class RoomBattleGame : MonoBehaviour
     {
         private const string SpatialPermission = "com.oculus.permission.USE_SCENE";
         private readonly List<BattleLane> _lanes = new();
@@ -18,21 +18,48 @@ namespace RoomBattle
         private readonly ArenaSupplies _supplies = new();
         private readonly RoomCollision _roomCollision = new();
         private readonly List<BattleFighter> _fighters = new();
-        private static readonly string[] MenuItems = { "Начать бой", "Загрузить комнату", "Пересканировать комнату", "Нарисовать площадку", "Оружие", "Сложность ботов", "Бойцов в команде", "Траектория", "Таймер гранаты", "Назад", "Завершить бой", "Случайная расстановка", "Настройки боя", "Площадки", "Изменить ручную площадку", "Генерация арены", "Построить поверхности из скана", "Перегенерировать объекты", "Перемешать бойцов", "Режим игры", "Создать виртуальную арену" };
-        private static readonly int[] MainMenu = { 0, 13, 19, 12, 10, 9 };
-        private static readonly int[] SurfaceMenu = { 1, 20, 3, 14, 2, 15, 9 };
-        private static readonly int[] ArenaMenu = { 16, 17, 18, 6, 0, 9 };
-        private static readonly int[] FightMenu = { 5, 6, 11, 4, 7, 8, 9 };
+        private static readonly string[] MenuItems = { "Начать бой", "Загрузить комнату", "Сканировать заново", "Нарисовать арену", "Оружие", "Сложность ботов", "Бойцов в команде", "Траектория", "Таймер гранаты", "Назад", "Завершить бой", "Случайные позиции", "Настройки", "Карты", "Править площадку", "К подготовке", "Боковые уровни", "Обновить объекты", "Перемешать бойцов", "Режим", "Правила матча", "Управление", "Скорость ходьбы", "Чувствительность прицела", "Выстрел", "Время хода", "Плотность объектов", "Ветер", "Карта", "Объёмная карта", "Размер", "Создать", "Оружие и прицел", "Использовать найденную комнату", "Диагностика комнаты", "Своя сохранённая арена", "Комната и разметка", "Повторить бой", "Новая расстановка", "Главное меню", "Уровень", "Создать", "До внезапной смерти", "Внезапная смерть", "Интервал припасов", "Отступление", "Новый рельеф", "Как играть", "Изменить карту", "Тип рельефа", "Масштаб", "Дополнительно", "Готовые карты" };
+        private static readonly int[] MainMenu = { 0, 13, 12, 47 };
+        private static readonly int[] PauseMenu = { 9, 21, 19, 0, 10 };
+        private static readonly int[] SurfaceMenu = { 16, 29, 36, 52, 9 };
+        private static readonly int[] SideMenu = { 40, 50, 19, 41, 9 };
+        private static readonly int[] RulesMenu = { 25, 27, 11, 51, 9 };
+        private static readonly int[] AdvancedMenu = { 42, 43, 44, 45, 9 };
+        private static readonly int[] HelpMenu = { 9 };
+        private static readonly string[] DeathLabels = { "1 HP", "Потеря HP", "Вода", "1 HP и вода" };
+        private readonly Stack<(int[] Page, int Index)> _parents = new();
+        private float _repeatAt;
+        private int _repeatDirection;
+        private static readonly int[] QuestRoomMenu = { 1, 35, 3, 2, 34, 9 };
+        private bool _placingSavedArena;
+        private Vector3? _savedArenaOrigin;
+        private static readonly int[] ArenaMenu = { 0, 18, 48, 12, 9 };
+        private static readonly int[] EditMenu = { 49, 46, 26, 17, 9 };
+        private static readonly int[] DrawnEditMenu = { 14, 49, 46, 26, 17, 9 };
+        private static readonly int[] MapMenu = { 28, 15, 9 };
+        private static readonly string[] LayoutNames = { "Случайный", "Холмы", "Острова", "Ярусы", "Пещеры", "Смешанный", "Два мыса" };
+        private static readonly int[] FightMenu = { 5, 6, 19, 21, 20, 9 };
+        private static readonly int[] WeaponsMenu = { 4, 7, 8, 9 };
+        private static readonly int[] VirtualMenu = { 30, 50, 31, 9 };
+        private static readonly int[] RoomFallbackMenu = { 33, 1, 2, 9 };
+        private MRUKRoom _unmatchedRoom;
+        [SerializeField] private ArenaRelief.Settings landscape = new();
+        private int _virtualSize = 1;
+        private static readonly int[] ArenaScales = { 1, 3, 10 };
+        private int _scaleIndex = 2;
+        private int ArenaScale => ArenaScales[_scaleIndex];
+        private Vector2 VirtualDimensions => Mathf.Sqrt(ArenaScale) * (_virtualSize == 0 ?
+            new Vector2(2.8f,2.2f) : _virtualSize == 1 ? new Vector2(4.4f,3.2f) : new Vector2(6.4f,4.4f));
+        private static readonly int[] ControlsMenu = { 22, 23, 24, 32, 9 };
         private static readonly string[] MenuIconNames = { "play", "scan-line", "scan", "pencil-ruler", "crosshair",
             "bot", "users", "route", "timer", "arrow-left", "square", "shuffle", "settings", "layers", "move",
-            "layers", "scan-line", "shuffle", "users", "layers", "layers" };
+            "layers", "scan-line", "shuffle", "users", "layers", "layers", "settings", "move", "crosshair", "crosshair", "timer", "layers", "settings", "layers", "layers", "layers", "play", "crosshair", "scan-line", "info", "layers", "scan-line", "play", "shuffle", "arrow-left", "layers", "play", "timer", "settings", "layers", "timer", "shuffle", "info", "layers", "layers", "layers", "settings", "layers" };
         private int[] _menuPage = MainMenu;
-        private int _mainMenuIndex;
+
         private const string RandomDeploymentKey = "RoomBattle.RandomDeployment";
         private bool _randomDeployment;
         private bool _menuHorizontalLatched, _weaponPicker;
         private WeaponType _pendingWeapon;
-        private int _fighterPickerSlot = -1;
         private int _pickerSeconds;
         private Vector2 _walkVelocity;
         private bool _confirmMatchAction;
@@ -47,9 +74,34 @@ namespace RoomBattle
         private Material _trajectoryMaterial;
         private readonly Vector3[] _trajectoryPoints = new Vector3[70];
         private readonly RaycastHit[] _aimHits = new RaycastHit[24];
-        private const string TeamSizeKey = "RoomBattle.TeamSize";
+        private const string TeamSizeKey = "RoomBattle.TeamSize.v2";
         private int _teamSize;
-        private const int MaxTeamSize = 6;
+        private const int MaxTeamSize = 32;
+        private enum ArenaSource { Room, Drawn, Virtual, Side }
+        private ArenaSource _arenaSource;
+        private static ArenaSource SourceOf(BattleLane lane) => lane.SideView ? ArenaSource.Side : lane.IsProcedural ? ArenaSource.Virtual :
+            lane.IsManual ? ArenaSource.Drawn : ArenaSource.Room;
+        private bool IsSelected(BattleLane lane) => lane && SourceOf(lane) == _arenaSource;
+        private List<BattleLane> ArenaLanes => _lanes.Where(lane => IsSelected(lane) && lane.isActiveAndEnabled).ToList();
+        private string ArenaName => _arenaSource == ArenaSource.Side ? SideNames[_builtSide] : _arenaSource == ArenaSource.Room ? "Вся комната" :
+            _arenaSource == ArenaSource.Drawn ? "Своя арена" : "Автоматическая VR-карта";
+        private int RequestedTeamSize => _teamSize > 0 ? _teamSize : Mathf.Clamp(
+            Mathf.CeilToInt(ArenaLanes.Sum(lane => lane.AvailableArea) * 1.5f),
+            1, MaxTeamSize);
+        private string TeamSizeLabel => _teamSize == 0 ? $"авто ({RequestedTeamSize} на команду)" : _teamSize.ToString();
+        private static readonly float[] WalkSpeeds = { 0.15f, 0.22f, 0.32f };
+        private static readonly float[] AimSpeeds = { 0.6f, 1f, 1.4f };
+        private readonly int[] TurnTimes = { 30, 45, 60, 90 };
+        private static readonly float[] ObjectDensities = { 0.6f, 1f, 1.5f };
+        private static readonly string[] SettingLevels = { "низкая", "обычная", "высокая" };
+        private int _walkSpeedIndex, _aimSpeedIndex, _turnTimeIndex, _densityIndex, _windIndex;
+        private bool _pressToFire;
+        private bool _manualPower, _fineAim, _aimBlocked;
+        private bool PreviewVisible => _showTrajectory || _fineAim;
+        private readonly float?[] _savedAngles = new float?[Enum.GetValues(typeof(WeaponType)).Length];
+        private float WalkSpeed => WalkSpeeds[_walkSpeedIndex];
+        private float AimSensitivity => AimSpeeds[_aimSpeedIndex];
+        private float ObjectDensity => ObjectDensities[_densityIndex];
         private List<(BattleLane Lane, float Offset, float Lateral)> _preparedDeployment;
         private readonly List<GameObject> _deploymentMarkers = new();
         private int _confirmedCapacity;
@@ -71,6 +123,7 @@ namespace RoomBattle
         private Transform _battleButtons;
         private Transform _weaponGrid;
         private SpriteRenderer[] _weaponTiles;
+        private TextMesh[] _stock;
         private SpriteRenderer _armoryButton;
         private SpriteRenderer _pauseButton;
         private SpriteRenderer _panelPointer;
@@ -80,7 +133,6 @@ namespace RoomBattle
         private WeaponType _displayedWeapon;
         private const string MixedRealityKey = "RoomBattle.MixedReality";
         private bool _mixedReality;
-        private BattleLane _virtualArena;
         private OVRCameraRig _rig;
         private MRUK _mruk;
         private SpriteRenderer _aimMarker;
@@ -96,6 +148,9 @@ namespace RoomBattle
         private readonly List<Vector3> _manualPoints = new();
         private bool _manualSetup, _menuOpen, _sceneLoading, _busy;
         private int _menuIndex;
+        
+        private float _retreatUntil = -1f;
+        private float _nextAimPreview, _passUntil, _statusUntil;
         private float _aimAngle = 45f, _shotSpeed = 1.8f;
         private const float FullChargeSeconds = 1.35f;
         private float _chargeStartedAt = -1f;
@@ -103,55 +158,71 @@ namespace RoomBattle
         private readonly float[] _savedShotSpeeds = new float[Enum.GetValues(typeof(WeaponType)).Length];
         private Vector3 _aimHeading;
         private WeaponType _weapon;
-        private const float TurnDuration = 45f;
-        private readonly int[] _lastTeamSlot = { -1, -1 };
+        private float TurnDuration => TurnTimes[_turnTimeIndex];
+        private float _currentTurnDuration;
+        private readonly int[] _lastTeamSlot = new int[4];
         private float _turnRemaining;
         private int _turnTeam;
-        private bool _canSelectFighter;
         private readonly BotShotPlanner _bot = new();
         private Vector3 _wind;
         private float _hapticEndsAt;
-        private readonly int[,] _ammo = new int[2, Enum.GetValues(typeof(WeaponType)).Length];
-        private readonly int[] _teamTurns = new int[2];
+        private readonly int[,] _ammo = new int[4, Enum.GetValues(typeof(WeaponType)).Length];
+        private readonly int[] _teamTurns = new int[4];
         private bool _botTriedRelocation;
         private Vector3? _botWalkTarget;
         private bool _botPlannedWalk;
         private string _lastStatus;
 
-        private IEnumerator Start()
+        private void Start()
         {
+            Time.fixedDeltaTime = 1f / 72f;
+            matchSeconds = Mathf.Max(1, PlayerPrefs.GetInt("RoomBattle.MatchSeconds", matchSeconds));
+            suddenDeath = (SuddenDeath)Mathf.Clamp(PlayerPrefs.GetInt("RoomBattle.Death", (int)suddenDeath),0,3);
+            supplyInterval = Mathf.Max(1,PlayerPrefs.GetInt("RoomBattle.Supply",supplyInterval));
+            retreatSeconds = Mathf.Max(0, PlayerPrefs.GetFloat("RoomBattle.Retreat", retreatSeconds));
+            _sideIndex = Mathf.Clamp(PlayerPrefs.GetInt("RoomBattle.Side",0),0,SideNames.Length-1);
             _randomDeployment = PlayerPrefs.GetInt(RandomDeploymentKey, 1) != 0;
             var manager = FindFirstObjectByType<OVRManager>();
             if (manager) manager.shouldBoundaryVisibilityBeSuppressed = false;
             _grenadeFuse = Mathf.Clamp(PlayerPrefs.GetInt(GrenadeFuseKey,
                 Mathf.RoundToInt(WeaponBalance.Get(WeaponType.Grenade).fuse)), 1, 5);
-            _showTrajectory = PlayerPrefs.GetInt(TrajectoryKey, 0) != 0;
+            _showTrajectory = PlayerPrefs.GetInt(TrajectoryKey, 1) != 0;
             _difficulty = Mathf.Clamp(PlayerPrefs.GetInt(DifficultyKey, 1), 0, DifficultyNames.Length - 1);
-            _teamSize = Mathf.Clamp(PlayerPrefs.GetInt(TeamSizeKey, 4), 1, MaxTeamSize);
+            _teamSize = Mathf.Clamp(PlayerPrefs.GetInt(TeamSizeKey, initialTeamSize), 0, MaxTeamSize);
+            _scaleIndex = Mathf.Clamp(PlayerPrefs.GetInt("RoomBattle.ArenaScale", 2), 0, ArenaScales.Length-1);
+            _virtualSize = Mathf.Clamp(PlayerPrefs.GetInt("RoomBattle.VirtualSize", 1), 0, 2);
+            _walkSpeedIndex = Mathf.Clamp(PlayerPrefs.GetInt("RoomBattle.WalkSpeed", 1), 0, 2);
+            _aimSpeedIndex = Mathf.Clamp(PlayerPrefs.GetInt("RoomBattle.AimSpeed", 1), 0, 2);
+            TurnTimes[1] = turnSeconds;
+            _turnTimeIndex = Mathf.Clamp(PlayerPrefs.GetInt("RoomBattle.TurnTime", 1), 0, 3);
+            _densityIndex = Mathf.Clamp(PlayerPrefs.GetInt("RoomBattle.ObjectDensity", 1), 0, 2);
+            _windIndex = Mathf.Clamp(PlayerPrefs.GetInt("RoomBattle.Wind", 1), 0, 2);
+            _pressToFire = PlayerPrefs.GetInt("RoomBattle.PressToFire", 0) != 0;
             _rig = FindFirstObjectByType<OVRCameraRig>();
             _mixedReality = PlayerPrefs.GetInt(MixedRealityKey, 1) != 0;
             EnsurePassthrough();
             CreateStatusPanel();
             CreateAimMarker();
-            if (_mixedReality) yield return LoadRoom();
-            else
-            {
-                yield return WaitForRoomFocus();
-                if (!HasRoomFocus())
-                {
-                    OpenMenu("Вернись в VR-сессию и выбери «Создать виртуальную арену».", SurfaceMenu);
-                    yield break;
-                }
-                yield return null;
-                CreateVirtualArena();
-            }
+            _arenaSource = _mixedReality ? ArenaSource.Room : ArenaSource.Virtual;
+            OpenMenu();
+            if (RoomLoadDiagnostics.RequestedAtLaunch()) StartCoroutine(DiagnoseRoomLoad());
+        }
+
+        private IEnumerator DiagnoseRoomLoad()
+        {
+            using var diagnostics = new RoomLoadDiagnostics();
+            diagnostics.Record("start");
+            yield return LoadRoom();
+            diagnostics.Record($"done. source={_arenaSource}, surfaces={ArenaLanes.Count}, status={_lastStatus}");
         }
 
         private System.Threading.Tasks.Task<MRUK.LoadDeviceResult> _roomQuery;
 
-        private IEnumerator LoadRoom(bool forGeneration = false)
+        private IEnumerator LoadRoom()
         {
             if (_sceneLoading) yield break;
+            _unmatchedRoom = null;
+            Debug.Log("ROOM_BATTLE_SCENE_LOAD requested");
             if (_roomQuery != null && !_roomQuery.IsCompleted)
             {
                 OpenMenu("Предыдущий запрос комнаты ещё выполняется. Ручная разметка доступна.", SurfaceMenu);
@@ -167,7 +238,7 @@ namespace RoomBattle
             if (!Permission.HasUserAuthorizedPermission(SpatialPermission))
             {
                 _sceneLoading = false;
-                OpenMenu("Нет доступа к пространственным данным Quest.", SurfaceMenu);
+                OpenRoomLoadFailure("Разреши доступ к пространственным данным Quest или выбери свою арену.", 3);
                 yield break;
             }
 #endif
@@ -225,10 +296,10 @@ namespace RoomBattle
                     _roomAnchorProbe = LogSavedAnchorStatus();
                 var hint = reason switch
                 {
-                    nameof(MRUK.LoadDeviceResult.NoRoomsFound) => "Сохранённых комнат нет. Выбери «Пересканировать комнату».",
+                    nameof(MRUK.LoadDeviceResult.NoRoomsFound) => "Сохранённых комнат нет. Выбери «Сканировать пространство Quest».",
                     nameof(MRUK.LoadDeviceResult.NoScenePermission) => "Quest не дал доступ к данным помещения.",
                     nameof(MRUK.LoadDeviceResult.FailurePermissionInsufficient) => "Служба пространственных данных Quest отклонила запрос комнаты.",
-                    nameof(MRUK.LoadDeviceResult.NotInitialized) => "OpenXR ещё не готов. Вернись в игру и выбери «Загрузить комнату».",
+                    nameof(MRUK.LoadDeviceResult.NotInitialized) => "OpenXR ещё не готов. Вернись в игру и выбери «Создать карту из комнаты».",
                     nameof(MRUK.LoadDeviceResult.DiscoveryOngoing) => "Quest ещё обрабатывает запрос комнаты. Попробуй загрузить её снова.",
                     nameof(MRUK.LoadDeviceResult.FailureRateLimited) => "Служба Quest временно ограничила запросы. Попробуй позже.",
                     nameof(MRUK.LoadDeviceResult.Failure) => "Quest не смог прочитать сохранённую комнату. Доступна ручная разметка.",
@@ -245,63 +316,77 @@ namespace RoomBattle
                 yield break;
             }
             var localizationDeadline = Time.realtimeSinceStartup + 2f;
-            var room = ResolveRoomAtHeadset(allowFallback: false);
+            var room = ResolveRoomAtHeadset();
             while (!room && _mruk.Rooms.Count > 0 && HasRoomFocus() &&
                    Time.realtimeSinceStartup < localizationDeadline)
             {
                 yield return new WaitForSecondsRealtime(0.1f);
-                room = ResolveRoomAtHeadset(allowFallback: false);
+                room = ResolveRoomAtHeadset();
             }
             if (!HasRoomFocus()) { CancelRoomLoadWithoutFocus(); yield break; }
-            if (!room) room = ResolveRoomAtHeadset(allowFallback: true);
-            var scannedLanes = room ? BuildLanes(room) : new List<BattleLane>();
-            var colliderCount = scannedLanes.Count > 0 ? _roomCollision.Rebuild(room, scannedLanes.All(lane => lane.MeshSupport)) : 0;
             _sceneLoading = false;
-            if (scannedLanes.Count > 0)
+            if (!room)
             {
-                ClearScannedLanes();
-                _lanes.AddRange(scannedLanes);
-            }
-            else
-            {
-                _lanes.RemoveAll(lane => !lane);
-                Debug.LogWarning($"ROOM_BATTLE_SCENE_NO_SURFACES rooms={_mruk.Rooms.Count} retained={_lanes.Count}");
-                OpenRoomLoadFailure(!room ? "Скан загружен. Встань внутри сохранённой комнаты и повтори загрузку." :
-                    "Скан загружен. Подходящих игровых поверхностей нет.", !room ? 1 : 3);
+                var rooms = _mruk.Rooms.Where(candidate => candidate).ToList();
+                Debug.LogWarning($"ROOM_BATTLE_SCENE_ROOM: no headset match, saved={rooms.Count}");
+                if (rooms.Count == 1)
+                {
+                    _unmatchedRoom = rooms[0];
+                    OpenMenu("Quest загрузил одну комнату, но не определил положение шлема.\n" +
+                        "Если ты в этой комнате, проверь совпадение контура с полом.", RoomFallbackMenu);
+                }
+                else
+                    OpenRoomLoadFailure(rooms.Count == 0 ? "Quest не вернул сохранённую комнату." :
+                        "Найдено несколько комнат. Встань внутри нужной комнаты и повтори загрузку.", 1);
                 yield break;
             }
-            Debug.Log($"ROOM_BATTLE_SCENE_LOADED rooms={_mruk.Rooms.Count} scannedLanes={scannedLanes.Count} lanes={_lanes.Count} colliders={colliderCount}");
-            ResetMatch();
-            if (forGeneration)
-            {
-                _menuOpen = true;
-                SetMenuPage(ArenaMenu);
-                RegenerateArena();
-            }
-            else
-            {
-                OpenMenu("Арена готова. Выбери «Начать бой».");
-                RegenerateArena();
-            }
-            ApplyEnvironmentMode();
+            PrepareScannedRoom(room);
         }
 
-        private MRUKRoom ResolveRoomAtHeadset(bool allowFallback)
+        private void PrepareScannedRoom(MRUKRoom room)
         {
-            var reported = _mruk.GetCurrentRoom();
-            var head = _rig ? _rig.centerEyeAnchor : Camera.main?.transform;
-            if (head)
+            if (!room)
             {
-                if (reported && reported.IsPositionInRoom(head.position, false)) return reported;
-                foreach (var candidate in _mruk.Rooms)
-                    if (candidate && candidate.IsPositionInRoom(head.position, false)) return candidate;
+                OpenRoomLoadFailure("Сохранённая комната больше недоступна. Загрузи её снова.", 1);
+                return;
             }
-            if (!allowFallback) return null;
-            var fallback = reported;
-            if (!fallback && _mruk.Rooms.Count == 1)
-                fallback = _mruk.Rooms[0];
-            Debug.LogWarning($"ROOM_BATTLE_SCENE_ROOM: headset not matched to an outline; candidates={_mruk.Rooms.Count} fallback={(fallback ? fallback.name : "none")}");
-            return fallback;
+
+            var scannedLanes = BuildLanes(room);
+            if (scannedLanes.Count == 0)
+            {
+                Debug.LogWarning($"ROOM_BATTLE_SCENE_NO_SURFACES anchors={room.Anchors.Count}");
+                OpenRoomLoadFailure("В скане нет пригодных площадок. Проверь пол в настройке пространства Quest.", 2);
+                return;
+            }
+            var colliderCount = _roomCollision.Rebuild(room, scannedLanes.All(lane => lane.MeshSupport));
+            ResetMatch();
+            ClearScannedLanes();
+            _lanes.AddRange(scannedLanes);
+            Debug.Log($"ROOM_BATTLE_SCENE_LOADED surfaces={scannedLanes.Count} colliders={colliderCount}");
+            SetArenaSource(ArenaSource.Room);
+            SetRealityMode(true);
+            OpenMenu(page: ArenaMenu);
+            RegenerateArena();
+        }
+
+        private MRUKRoom ResolveRoomAtHeadset()
+        {
+            var head = _rig ? _rig.centerEyeAnchor : Camera.main?.transform;
+            if (!head) return null;
+            var reported = _mruk.GetCurrentRoom();
+            if (reported && reported.IsPositionInRoom(head.position)) return reported;
+            foreach (var candidate in _mruk.Rooms)
+                if (candidate && candidate.IsPositionInRoom(head.position)) return candidate;
+
+            // Some scans lack reliable ceiling height. The outline is sufficient only when unique.
+            MRUKRoom match = null;
+            foreach (var candidate in _mruk.Rooms)
+            {
+                if (!candidate || !candidate.IsPositionInRoom(head.position, false)) continue;
+                if (match) return null;
+                match = candidate;
+            }
+            return match;
         }
 
         private static IEnumerator WaitForRoomQuery(System.Threading.Tasks.Task<MRUK.LoadDeviceResult> query)
@@ -327,12 +412,13 @@ namespace RoomBattle
             }
             if (_lanes.Count == 0)
             {
-                OpenMenu(message, SurfaceMenu, Array.IndexOf(SurfaceMenu, surfaceAction));
+                var page = QuestRoomMenu;
+                OpenMenu(message, page, Array.IndexOf(page, surfaceAction));
                 return;
             }
             var canResume = _active && _active.Lane;
             OpenMenu($"{message}\nПрежняя арена доступна: {_lanes.Count} площадок.",
-                MainMenu, Array.IndexOf(MainMenu, canResume ? 9 : 0));
+                canResume ? PauseMenu : MainMenu, 0);
         }
 
         private System.Threading.Tasks.Task _roomAnchorProbe;
@@ -432,50 +518,51 @@ namespace RoomBattle
             if (_hapticEndsAt > 0f && Time.unscaledTime >= _hapticEndsAt) StopHaptics();
             UpdateStatusPose();
             UpdateWalkArrow();
-            if (!_menuOpen && !_sceneLoading) _supplies.Tick(Time.deltaTime);
+            if (!_menuOpen && !_sceneLoading) _supplies.Tick(Time.deltaTime, _waterY);
             if (_sceneLoading) return;
             if (OVRInput.GetDown(OVRInput.Button.Start))
             {
-                if (_manualSetup) ExitManualSetup();
+                if (_placingSavedArena) CancelSavedArenaPlacement();
+                else if (_manualSetup) ExitManualSetup();
                 else if (_menuOpen && _active && _manualSurfaceSelection < 0) ResumeFight();
                 else if (_menuOpen) CloseMenu();
                 else OpenMenu();
                 return;
             }
+            if (_placingSavedArena) { UpdateSavedArenaPlacement(); return; }
             if (_menuOpen) { UpdateMenu(); return; }
             if (_manualSetup) { UpdateManualSetup(); return; }
             if (_battleButtons.gameObject.activeSelf && UpdateBattleButtons()) return;
-            if (_busy) return;
             if (ActiveFighterLostSurface())
             {
                 OpenRoomLoadFailure("Quest больше не видит площадку активного бойца.", 1);
                 return;
             }
             if (!_active) return;
-            if (!_active.IsJumping)
-                _ammo[_turnTeam, (int)WeaponType.HeavyRocket] += _supplies.Collect(_active);
-            _turnRemaining = Mathf.Max(0f, _turnRemaining - Time.unscaledDeltaTime);
+            if (TickMatch()) return;
+            if (_active.Health <= 0) { FinishAction(); return; }
+            _turnRemaining = Mathf.Max(0f, _turnRemaining - Time.deltaTime);
             if (_turnRemaining <= 0f)
             {
-                AdvanceTurn();
+                FinishAction();
                 return;
             }
-            if (_turnTeam == 1)
+            if (_turnTeam != 0)
             {
-                if (_active.IsJumping) return;
-                if (_difficulty >= 1 && _active.Health <= 75 && _turnRemaining > 8f &&
+                if (Time.time < _botReady || _active.IsJumping) return;
+                if (Time.time - _botReady < 3f && _active.Health <= _active.MaxHealth * 0.75f && _turnRemaining > 8f &&
                     _supplies.TryFindMedicalOffset(_active, 0.45f, out var medicalOffset))
                 {
-                    var step = Vector2.ClampMagnitude(medicalOffset, Time.deltaTime * 0.22f);
+                    var step = Vector2.ClampMagnitude(medicalOffset, Mathf.Min(Time.deltaTime, 0.05f) * WalkSpeed);
                     if (_active.Move(step.x, step.y))
                     {
                         _bot.Reset(_difficulty);
                         return;
                     }
                 }
-                if (WalkBotToPosition()) return;
-                if (_bot.Step(_active, _fighters, _wind, HasAmmo(_turnTeam, WeaponType.HeavyRocket)) &&
-                    _turnRemaining <= TurnDuration - 0.8f)
+                if (WalkBotToPosition() || _active.IsJumping) return;
+                var planned = _bot.Step(_active, _fighters, _wind, this);
+                if ((planned || _turnRemaining <= 2f) && _turnRemaining <= _currentTurnDuration - 0.8f)
                 {
                     if (!_bot.HasShot)
                     {
@@ -484,33 +571,52 @@ namespace RoomBattle
                             _bot.Reset(_difficulty);
                             return;
                         }
-                        AdvanceTurn();
+                        FinishAction();
                         return;
                     }
-                    var angleError = _difficulty == 0 ? 7f : _difficulty == 1 ? 2f : 0.5f;
+                    var angleError = WeaponBalance.Get(_bot.Weapon).hitscan ? 0f :
+                        _difficulty == 0 ? 7f : _difficulty == 1 ? 2f : 0.5f;
                     var angle = Mathf.Clamp(_bot.Angle + UnityEngine.Random.Range(-angleError, angleError),
                         BotShotPlanner.MinAngle, BotShotPlanner.MaxAngle);
                     Fire(_bot.Weapon, angle, _bot.Speed);
                 }
                 return;
             }
-            var movement = OVRInput.Get(OVRInput.Axis2D.PrimaryThumbstick);
-            if (movement.sqrMagnitude < 0.0225f) movement = Vector2.zero;
-            if (_fighterPickerSlot >= 0)
+            var movement = ReadMoveStick();
+            if (_weaponPicker) { UpdateWeaponPicker(); return; }
+            if (_active.IsJumping)
             {
-                UpdateFighterPicker();
+                _chargeStartedAt = -1f;
+                ClearAimPreview();
                 return;
             }
-            if (_weaponPicker) { UpdateWeaponPicker(); return; }
-            if (_active.IsJumping) return;
             if (_chargeStartedAt >= 0f && !OVRInput.IsControllerConnected(OVRInput.Controller.RTouch))
                 _chargeStartedAt = -1f;
-            if (_chargeStartedAt < 0f && _canSelectFighter && OVRInput.GetDown(OVRInput.RawButton.RHandTrigger))
+            movement = MovementRelativeToView(movement);
+            if (_chargeStartedAt >= 0f && OVRInput.GetDown(OVRInput.Button.Two))
             {
-                OpenFighterPicker();
+                _chargeStartedAt = -1f;
+                _walkVelocity = Vector2.zero;
+                RefreshStatus();
                 return;
             }
-            movement = MovementRelativeToView(movement);
+            if (_chargeStartedAt < 0f && OVRInput.GetDown(OVRInput.Button.Two))
+            {
+                if (_manualPower && !_pressToFire)
+                {
+                    _manualPower = false;
+                    _passUntil = 0f;
+                    RefreshStatus();
+                    return;
+                }
+                if (_passUntil > Time.unscaledTime) FinishAction();
+                else
+                {
+                    _passUntil = Time.unscaledTime + 1.5f;
+                    SetStatus("Нажми B ещё раз, чтобы пропустить ход.");
+                }
+                return;
+            }
             if (_chargeStartedAt >= 0f)
             {
                 _walkVelocity = Vector2.zero;
@@ -518,34 +624,52 @@ namespace RoomBattle
             else if (OVRInput.GetDown(OVRInput.Button.One))
             {
                 _walkVelocity = Vector2.zero;
-                if (_active.Jump(movement, _lanes))
+                if (_active.Jump(movement, ArenaLanes))
                 {
-                    _canSelectFighter = false;
-                    _aimMarker.gameObject.SetActive(false);
+                    ClearAimPreview();
                     return;
                 }
             }
-            else if (WalkPlayer(movement)) _canSelectFighter = false;
+            else if (WalkPlayer(movement) && _active.Lane.SideView)
+                _aimHeading = _active.Facing;
+            if (_active.IsJumping) return;
             var aim = OVRInput.Get(OVRInput.Axis2D.SecondaryThumbstick);
             var aimProfile = WeaponBalance.Get(_weapon);
-            var adjustingPower = OVRInput.Get(OVRInput.RawButton.LHandTrigger);
             var usesPower = !aimProfile.hitscan && !aimProfile.placed;
-            if (usesPower) _shotSpeed = Mathf.Clamp(_shotSpeed, aimProfile.minSpeed, aimProfile.maxSpeed);
-            if (!aimProfile.placed && !adjustingPower && Mathf.Abs(aim.y) > 0.15f)
-                _aimAngle = Mathf.Clamp(_aimAngle + aim.y * 65f * Time.deltaTime, -70f, 82f);
-            if (Mathf.Abs(aim.x) > 0.15f)
+            var adjustingPower = usesPower && _chargeStartedAt < 0f && OVRInput.Get(OVRInput.RawButton.LHandTrigger);
+            var fine = OVRInput.Get(OVRInput.RawButton.RHandTrigger);
+            if (fine != _fineAim)
             {
-                if (adjustingPower)
-                {
-                    if (usesPower)
-                        _shotSpeed = Mathf.Clamp(_shotSpeed + aim.x * 1.5f * Time.deltaTime, aimProfile.minSpeed, aimProfile.maxSpeed);
-                }
-                else
-                    _aimHeading = Quaternion.AngleAxis(aim.x * 105f * Time.deltaTime, _active.Lane.Normal) * PlayerAimHeading();
+                _fineAim = fine;
+                _nextAimPreview = _nextCombatHudUpdate = 0f;
             }
+            float dt = Mathf.Min(Time.deltaTime, 0.05f) * (fine ? 0.23f : 1f);
+            float horizontal = AimAxis(aim.x);
+            float vertical = AimAxis(aim.y);
+            if (usesPower) _shotSpeed = Mathf.Clamp(_shotSpeed, aimProfile.minSpeed, aimProfile.maxSpeed);
+            if (!aimProfile.placed && !adjustingPower && Mathf.Abs(aim.y) >= Mathf.Abs(aim.x)*0.32f)
+                _aimAngle = Mathf.Clamp(_aimAngle + vertical * 72f * AimSensitivity * dt, -70f, 82f);
+            if (adjustingPower)
+            {
+                if (horizontal != 0f)
+                {
+                    _manualPower = true;
+                    float range = aimProfile.maxSpeed - aimProfile.minSpeed;
+                    _shotSpeed = Mathf.Clamp(_shotSpeed + horizontal * range * 0.6f * dt,
+                        aimProfile.minSpeed, aimProfile.maxSpeed);
+                }
+            }
+            else if (_active.Lane.SideView)
+            {
+                if (Mathf.Abs(aim.x)>0.62f && Mathf.Abs(aim.x)>Mathf.Abs(aim.y)*1.3f)
+                    _aimHeading = _active.Lane.Tangent * Mathf.Sign(aim.x);
+            }
+            else if (horizontal != 0f && Mathf.Abs(aim.x)>=Mathf.Abs(aim.y)*0.32f)
+                _aimHeading = Quaternion.AngleAxis(horizontal * 135f * AimSensitivity * dt,
+                    _active.Lane.Normal) * PlayerAimHeading();
             if (OVRInput.GetDown(OVRInput.RawButton.RIndexTrigger))
             {
-                if (!usesPower || adjustingPower)
+                if (!usesPower || adjustingPower || _manualPower || _pressToFire)
                 {
                     Fire(_weapon, _aimAngle, _shotSpeed);
                     return;
@@ -561,12 +685,29 @@ namespace RoomBattle
                 Fire(_weapon, _aimAngle, speed);
                 return;
             }
-            UpdateAimMarker();
-            if (Time.unscaledTime >= _nextCombatHudUpdate)
+            if (Time.unscaledTime >= _nextAimPreview)
+            {
+                _nextAimPreview = Time.unscaledTime + 0.04f;
+                UpdateAimMarker();
+            }
+            if (Time.unscaledTime >= _nextCombatHudUpdate && Mathf.Max(_passUntil, _statusUntil) <= Time.unscaledTime)
             {
                 _nextCombatHudUpdate = Time.unscaledTime + 0.08f;
                 RefreshStatus();
             }
+        }
+
+        private static Vector2 ReadMoveStick()
+        {
+            var input = OVRInput.Get(OVRInput.Axis2D.PrimaryThumbstick);
+            return input.magnitude <= 0.15f ? Vector2.zero :
+                input.normalized * Mathf.InverseLerp(0.15f, 1f, input.magnitude);
+        }
+
+        private static float AimAxis(float value)
+        {
+            float t = Mathf.InverseLerp(0.16f,1f,Mathf.Abs(value));
+            return Mathf.Sign(value)*t*(0.24f+0.76f*t);
         }
 
         private float CurrentShotSpeed()
@@ -580,6 +721,7 @@ namespace RoomBattle
         private Vector2 MovementRelativeToView(Vector2 input)
         {
             if (input == Vector2.zero) return input;
+            if (_active.Lane.SideView) return new Vector2(input.x, 0f);
             var lane = _active.Lane;
             var head = _rig ? _rig.centerEyeAnchor : Camera.main?.transform;
             var right = head ? Vector3.ProjectOnPlane(head.right, lane.Normal) : lane.transform.right;
@@ -593,8 +735,8 @@ namespace RoomBattle
         private bool WalkPlayer(Vector2 input)
         {
             var dt = Mathf.Min(Time.deltaTime, 0.05f);
-            var target = Vector2.ClampMagnitude(input, 1f) * 0.22f;
-            _walkVelocity = Vector2.MoveTowards(_walkVelocity, target, (input == Vector2.zero ? 2.2f : 1.5f) * dt);
+            var target = Vector2.ClampMagnitude(input, 1f) * WalkSpeed;
+            _walkVelocity = target;
             var step = _walkVelocity * dt;
             if (step == Vector2.zero) return false;
             if (_active.Move(step.x, step.y)) return true;
@@ -635,7 +777,7 @@ namespace RoomBattle
                     for (var forward = -1; forward <= 1; forward++)
                     for (var side = -1; side <= 1; side++)
                     {
-                        if (forward == 0 && side == 0) continue;
+                        if ((forward == 0 && side == 0) || (lane.SideView && side != 0)) continue;
                         var delta = (lane.Tangent * forward + lane.transform.right * side).normalized * 0.20f;
                         if (!_active.CanWalkTo(origin + delta))
                         {
@@ -653,9 +795,9 @@ namespace RoomBattle
                     }
                 }
             }
-            if (!_botWalkTarget.HasValue || _turnRemaining < 5f) return false;
-            var remaining = _botWalkTarget.Value - origin;
-            var step = Vector3.ClampMagnitude(remaining, Time.deltaTime * 0.22f);
+            if (!_botWalkTarget.HasValue || _turnRemaining < 5f || Time.time - _botReady > 4.5f) return false;
+            var remaining = Vector3.ProjectOnPlane(_botWalkTarget.Value - origin, lane.Normal);
+            var step = Vector3.ClampMagnitude(remaining, Mathf.Min(Time.deltaTime, 0.05f) * WalkSpeed);
             if (remaining.sqrMagnitude < 0.0001f ||
                 !_active.Move(Vector3.Dot(step, lane.Tangent), Vector3.Dot(step, lane.transform.right)))
             {
@@ -686,7 +828,7 @@ namespace RoomBattle
             var direction = new Vector2(Vector3.Dot(toward, lane.Tangent),
                 Vector3.Dot(toward, lane.transform.right)).normalized;
             return direction != Vector2.zero &&
-                   (_active.Jump(direction, _lanes) || _active.Jump(-direction, _lanes));
+                   (_active.Jump(direction, ArenaLanes) || _active.Jump(-direction, ArenaLanes));
         }
 
         private List<BattleLane> BuildLanes(MRUKRoom room)
@@ -694,29 +836,36 @@ namespace RoomBattle
             var lanes = new List<BattleLane>();
             foreach (var anchor in room.Anchors)
             {
-                if (!RoomSurface.TryGet(anchor, out var rect, out var depth, out var isPlane)) continue;
-                var normal = anchor.transform.forward;
-                var size = rect.size;
-                var tangent = size.x >= size.y ? anchor.transform.right : anchor.transform.up;
-                var center = anchor.transform.TransformPoint(new Vector3(rect.center.x, rect.center.y, depth));
-                var length = Mathf.Max(size.x, size.y);
-                var outline = new List<Vector3>();
-                if (isPlane && anchor.PlaneBoundary2D?.Count >= 3)
+                if (!RoomSurface.TryGetTopSurface(anchor, out var outline)) continue;
+                var center = Vector3.zero;
+                foreach (var point in outline) center += point;
+                center /= outline.Length;
+                var edgeA = outline[1] - outline[0];
+                var edgeB = outline[^1] - outline[0];
+                var areaNormal = Vector3.zero;
+                for (var i = 0; i < outline.Length; i++)
+                    areaNormal += Vector3.Cross(outline[i] - center, outline[(i + 1) % outline.Length] - center);
+                if (areaNormal.sqrMagnitude < 0.000001f) continue;
+                var normal = areaNormal.normalized;
+                if (Vector3.Dot(normal, Vector3.up) < 0f) normal = -normal;
+                var tangent = edgeA.sqrMagnitude >= edgeB.sqrMagnitude ? edgeA.normalized : edgeB.normalized;
+                var right = Vector3.Cross(normal, tangent).normalized;
+                var minAlong = float.PositiveInfinity;
+                var maxAlong = float.NegativeInfinity;
+                var minSide = float.PositiveInfinity;
+                var maxSide = float.NegativeInfinity;
+                foreach (var point in outline)
                 {
-                    var boundary = RoomSurface.ReadPlaneBoundary(anchor, out _);
-                    if (boundary == null) continue;
-                    foreach (var point in boundary)
-                        outline.Add(anchor.transform.TransformPoint(new Vector3(point.x, point.y, depth)));
+                    var delta = point - center;
+                    var along = Vector3.Dot(delta, tangent);
+                    var side = Vector3.Dot(delta, right);
+                    minAlong = Mathf.Min(minAlong, along); maxAlong = Mathf.Max(maxAlong, along);
+                    minSide = Mathf.Min(minSide, side); maxSide = Mathf.Max(maxSide, side);
                 }
-                else
-                {
-                    outline.Add(anchor.transform.TransformPoint(new Vector3(rect.xMin, rect.yMin, depth)));
-                    outline.Add(anchor.transform.TransformPoint(new Vector3(rect.xMax, rect.yMin, depth)));
-                    outline.Add(anchor.transform.TransformPoint(new Vector3(rect.xMax, rect.yMax, depth)));
-                    outline.Add(anchor.transform.TransformPoint(new Vector3(rect.xMin, rect.yMax, depth)));
-                }
-                var lane = BattleLane.Create(center, tangent, normal,
-                    length, anchor.Label.ToString(), Mathf.Min(size.x, size.y), outline);
+                center += tangent * ((minAlong + maxAlong) * 0.5f) + right * ((minSide + maxSide) * 0.5f);
+                if (maxAlong - minAlong < 0.16f || maxSide - minSide < 0.10f) continue;
+                var lane = BattleLane.Create(center, tangent, normal, maxAlong - minAlong,
+                    anchor.Label.ToString(), maxSide - minSide, outline);
                 lane.GetComponent<Collider>().enabled = false;
                 lane.transform.SetParent(anchor.transform, true);
                 lanes.Add(lane);
@@ -903,7 +1052,13 @@ namespace RoomBattle
             _menuOpen = false; _manualSetup = true; _manualStart = null;
             _manualEnd = null;
             _manualBaseline = _lanes.Count;
-            foreach (var lane in _lanes) if (lane) lane.ShowPreview(true);
+            foreach (var lane in _lanes)
+            {
+                if (!lane) continue;
+                var drawn = SourceOf(lane) == ArenaSource.Drawn;
+                lane.gameObject.SetActive(drawn);
+                lane.ShowPreview(drawn);
+            }
             _manualContour = false;
             _manualHeightLatched = true;
             _manualPoints.Clear();
@@ -934,13 +1089,19 @@ namespace RoomBattle
             _manualStart = _manualEnd = null;
             _manualPoints.Clear();
             ClearManualPreview();
-            ApplyEnvironmentMode();
-            if (goToBattleMenu)
+            if (added > 0)
             {
-                OpenMenu("Площадки готовы. Выбери «Начать бой».");
-                if (!_active) RegenerateArena();
+                SetArenaSource(ArenaSource.Drawn);
+                SaveDrawnArena();
+                OpenMenu("Своя арена сохранена.", ArenaMenu);
+                RegenerateArena();
+                return;
             }
-            else OpenMenu(added > 0 ? $"Добавлено площадок: {added}." : "Новых площадок нет.", SurfaceMenu, 1);
+            foreach (var lane in _lanes)
+                if (lane) lane.gameObject.SetActive(IsSelected(lane));
+            ApplyEnvironmentMode();
+            OpenMenu(goToBattleMenu ? "Сначала обведи границы арены." : null,
+                QuestRoomMenu, Array.IndexOf(QuestRoomMenu, 3));
         }
 
         private void ExitManualSetup() => FinishManualSetup(goToBattleMenu: false);
@@ -1054,69 +1215,116 @@ namespace RoomBattle
 
         private List<(BattleLane Lane, float Offset, float Lateral)> FindDeployment(bool random)
         {
-            if (random || _lanes.Any(lane => lane && lane.IsManual))
-                return ArenaDeployment.FindRandomPositions(_lanes, _teamSize * 2);
-            var pairs = ArenaDeployment.FindPairs(_lanes, _teamSize);
-            if (pairs.Count < _teamSize)
+            if (random) return ArenaDeployment.FindRandomPositions(ArenaLanes, RequestedTeamSize * teamCount, teams: teamCount);
+            var previous = UnityEngine.Random.state;
+            try
             {
-                var distributed = ArenaDeployment.FindRandomPositions(_lanes, _teamSize * 2);
+                UnityEngine.Random.InitState(173);
+                return FixedDeployment();
+            }
+            finally { UnityEngine.Random.state = previous; }
+        }
+
+        private List<(BattleLane Lane, float Offset, float Lateral)> FixedDeployment()
+        {
+            if (teamCount != 2 || ArenaLanes.Any(lane => lane.IsManual || lane.Relief != null))
+                return ArenaDeployment.FindRandomPositions(ArenaLanes, RequestedTeamSize * teamCount, teams: teamCount);
+            var pairs = ArenaDeployment.FindPairs(ArenaLanes, RequestedTeamSize);
+            if (pairs.Count < RequestedTeamSize)
+            {
+                var distributed = ArenaDeployment.FindRandomPositions(ArenaLanes, RequestedTeamSize * teamCount, teams: teamCount);
                 if (distributed.Count > pairs.Count * 2) return distributed;
             }
             return ArenaDeployment.Scatter(pairs).Select(point => (point.Lane, point.Offset, Lateral: 0f)).ToList();
         }
 
-        private void GenerateScannedArena()
+        private void RegenerateArena(bool terrain = true, bool keepPositions = false)
         {
             if (_active) { ShowMenu("Сначала заверши текущий бой."); return; }
-            var room = _mruk ? ResolveRoomAtHeadset(allowFallback: true) : null;
-            if (!room)
+            if (ArenaLanes.Count == 0)
             {
-                _menuOpen = false;
-                StartCoroutine(LoadRoom(forGeneration: true));
-                return;
-            }
-            var lanes = BuildLanes(room);
-            if (lanes.Count == 0) { ShowMenu("В скане нет пригодных горизонтальных площадок."); return; }
-            ResetMatch();
-            ClearScannedLanes();
-            _roomCollision.Rebuild(room, lanes.All(lane => lane.MeshSupport));
-            _lanes.AddRange(lanes);
-            RegenerateArena();
-        }
-
-        private void RegenerateArena()
-        {
-            if (_active) { ShowMenu("Сначала заверши текущий бой."); return; }
-            if (!_lanes.Any(lane => lane))
-            {
-                ShowMenu("Сначала начерти площадку или загрузи комнату.");
+                SetMenuPage(SurfaceMenu, "Выбери, из чего создать карту.");
                 return;
             }
             if (_fighters.Count > 0) ResetMatch();
-            _cover.Clear();
-            _supplies.Clear();
             _lanes.RemoveAll(lane => !lane);
-            if (_preparedDeployment == null || _preparedDeployment.Count == 0 ||
-                !ArenaDeployment.CanUsePrepared(_preparedDeployment))
+            ClearDeploymentMarkers();
+            if (!PrepareArena(terrain,keepPositions))
             {
-                _preparedDeployment = FindDeployment(random: true);
-                RebuildDeploymentMarkers();
+                ShowMenu("Не удалось подобрать безопасную карту на 85 баллов. Измени площадку или рельеф.");
+                return;
             }
-            var reserved = _preparedDeployment.Select(point =>
-                point.Lane.SurfacePoint(point.Offset, point.Lateral, BattleFighter.StandingHeight)).ToArray();
-            _cover.Populate(_lanes, reserved);
-            _supplies.Populate(_lanes, animateDrop: false, reserved: reserved);
+            RebuildDeploymentMarkers();
             LogDeployment("prepared", _preparedDeployment);
             ApplyEnvironmentMode();
-            ShowMenu($"Объектов: {_cover.Count} · вариантов: {ArenaObjectCatalog.Entries.Length}.");
+            ShowMenu();
+        }
+
+        private bool PrepareArena(bool terrain, bool keepPositions)
+        {
+            var lanes = ArenaLanes;
+            if (lanes.Count == 0) return false;
+            var state = UnityEngine.Random.state;
+            var seed = landscape.seed == 0 ? System.Guid.NewGuid().GetHashCode() : landscape.seed;
+            var original = keepPositions && _arenaSource != ArenaSource.Side ? _preparedDeployment : null;
+            _preparedDeployment = null;
+            try
+            {
+                for (int attempt=0;attempt<4;attempt++)
+                {
+                    bool reserve = attempt==3;
+                    int candidate = unchecked(seed + attempt*104729);
+                    UnityEngine.Random.InitState(candidate);
+                    _cover.Clear();
+                    _supplies.Clear();
+                    bool side = _arenaSource == ArenaSource.Side;
+                    if (side)
+                    {
+                        Physics.SyncTransforms();
+                        if (!_cover.ComposeSide(lanes,_builtSide,reserve)) continue;
+                    }
+                    else if (terrain)
+                    {
+                        var settings = reserve ? new ArenaRelief.Settings {
+                            layout=ArenaRelief.Layout.Themed, slope=0.19f, maximumHeight=Mathf.Min(0.42f,landscape.maximumHeight),
+                            density=0.95f, islands=0, caves=0, bridges=0, cliffChance=0
+                        } : landscape;
+                        ArenaRelief.Generate(lanes,settings,candidate);
+                    }
+                    ArenaDeployment.MeasureAvailableArea(lanes);
+                    if (!side)
+                    {
+                        var fixedStarts = original?.Select(p=>p.Lane.StandingPoint(p.Offset,p.Lateral)).ToArray();
+                        _cover.Populate(lanes,fixedStarts,landmarks:true);
+                        if (!reserve && _cover.Landmarks<2 && lanes.Sum(l=>l.Relief?.Shelves.Count ?? 0)>=2)
+                            continue;
+                    }
+                    var positions = original ?? FindDeployment(_randomDeployment);
+                    if (!ArenaDeployment.Ready(positions,teamCount))
+                    {
+                        Debug.Log($"ROOM_BATTLE_MAP candidate={candidate} rejected=spawn");
+                        continue;
+                    }
+                    var reserved = positions.Select(p=>p.Lane.StandingPoint(p.Offset,p.Lateral)).ToArray();
+                    if (!side) _cover.Populate(lanes,reserved,reserve ? 0.35f : ObjectDensity);
+                    if (!ArenaQuality.Accept(lanes,positions,teamCount,_cover)) continue;
+                    _preparedDeployment = positions;
+                    _supplies.Populate(lanes,animateDrop:false,reserved:reserved);
+                    Debug.Log($"ROOM_BATTLE_MAP seed={seed} candidate={candidate} fallback={reserve}");
+                    return true;
+                }
+                _cover.Clear();
+                return false;
+            }
+            finally { UnityEngine.Random.state = state; }
         }
 
         private void ReshuffleArenaFighters()
         {
             if (_active) { ShowMenu("Сначала заверши текущий бой."); return; }
             if (_preparedDeployment == null) { RegenerateArena(); return; }
-            var positions = ArenaDeployment.FindRandomPositions(_lanes, _teamSize * 2, _supplies.IsNearPickup);
-            if (positions.Count < _preparedDeployment.Count)
+            var positions = ArenaDeployment.FindRandomPositions(ArenaLanes, RequestedTeamSize * teamCount, _supplies.IsNearPickup, teamCount);
+            if (positions.Count < _preparedDeployment.Count || !ArenaQuality.Accept(ArenaLanes,positions,teamCount,_cover))
             {
                 ShowMenu("Не удалось найти столько же мест с текущими укрытиями. Позиции сохранены.");
                 return;
@@ -1131,7 +1339,7 @@ namespace RoomBattle
         {
             var used = positions.GroupBy(point => point.Lane)
                 .Select(group => $"{group.Key.name}@{group.Key.transform.position.y:0.00}m={group.Count()}");
-            Debug.Log($"ROOM_BATTLE_ARENA {stage} requested={_teamSize * 2} assigned={positions.Count} surfaces={string.Join(",", used)}");
+            Debug.Log($"ROOM_BATTLE_ARENA {stage} requested={RequestedTeamSize * teamCount} assigned={positions.Count} surfaces={string.Join(",", used)}");
         }
 
         private void RebuildDeploymentMarkers()
@@ -1142,9 +1350,9 @@ namespace RoomBattle
                 var point = _preparedDeployment[i];
                 var marker = RoomBattleArt.AddBillboard(point.Lane.transform.parent,
                     RoomBattleArt.Icon.Crosshair, 0.06f, 14);
-                marker.transform.SetPositionAndRotation(point.Lane.SurfacePoint(point.Offset, point.Lateral, 0.012f),
+                marker.transform.SetPositionAndRotation(point.Lane.GroundPoint(point.Offset, point.Lateral) + point.Lane.Normal * 0.012f,
                     Quaternion.LookRotation(-point.Lane.Normal, point.Lane.Tangent));
-                marker.color = i % 2 == 0 ? new Color(0.24f, 0.72f, 1f) : new Color(1f, 0.32f, 0.25f);
+                marker.color = Colors[i % teamCount];
                 _deploymentMarkers.Add(marker.gameObject);
             }
             ShowDeploymentMarkers();
@@ -1169,34 +1377,29 @@ namespace RoomBattle
         private void ShowDeploymentMarkers()
         {
             foreach (var marker in _deploymentMarkers)
-                if (marker) marker.SetActive(_menuOpen && _menuPage == ArenaMenu);
+                if (marker) marker.SetActive(_menuOpen && (_menuPage == ArenaMenu || _menuPage == EditMenu || _menuPage == DrawnEditMenu));
         }
 
         private void RestartGame()
         {
             _lanes.RemoveAll(lane => !lane);
-            if (_preparedDeployment != null && !ArenaDeployment.CanUsePrepared(_preparedDeployment))
+            if (_fighters.Count > 0) ResetMatch();
+            if (_preparedDeployment == null ? !PrepareArena(true,false) :
+                !ArenaQuality.Accept(ArenaLanes,_preparedDeployment,teamCount,_cover))
             {
                 ClearPreparedArena();
-                OpenMenu("Расстановка больше не подходит. Перегенерируй арену.",
-                    ArenaMenu, Array.IndexOf(ArenaMenu, 17));
+                OpenMenu("Карта не прошла проверку. Измени рельеф или площадку.",
+                    ArenaMenu, Array.IndexOf(ArenaMenu, 48));
                 return;
             }
-            var prepared = _preparedDeployment != null;
             var positions = _preparedDeployment;
-            if (!prepared)
-            {
-                _cover.SetCollisionEnabled(false);
-                try { positions = FindDeployment(_randomDeployment); }
-                finally { _cover.SetCollisionEnabled(true); }
-            }
-            var capacity = positions.Count / 2;
-            if (capacity < _teamSize)
+            var capacity = positions.Count / teamCount;
+            if (capacity == 0 || (_teamSize > 0 && capacity < RequestedTeamSize))
             {
                 if (capacity == 0 || _confirmedCapacity != capacity)
                 {
                     OpenMenu(capacity == 0
-                        ? "Нет свободных точек для двух бойцов. Добавь площадку."
+                        ? "Недостаточно мест для всех команд. Добавь площадку."
                         : $"Мест на команду: {capacity}. Выбери «Начать бой» ещё раз.",
                         _menuPage, Array.IndexOf(_menuPage, 0));
                     _confirmedCapacity = capacity;
@@ -1207,12 +1410,9 @@ namespace RoomBattle
             _menuOpen = false;
             _preparedDeployment = null;
             ClearDeploymentMarkers();
-            if (!prepared)
-            {
-                _cover.Clear();
-                _supplies.Clear();
-            }
             BattleProjectile.CancelAll();
+            _retreatUntil = -1f;
+            _passUntil = 0f;
             foreach (var fighter in _fighters)
                 if (fighter) { fighter.gameObject.SetActive(false); Destroy(fighter.gameObject); }
             _fighters.Clear(); _active = null; _busy = false;
@@ -1221,33 +1421,28 @@ namespace RoomBattle
             {
                 lane.ShowPreview(false);
                 lane.ResetGroundDamage();
-                lane.ShowManualGround(true);
+                lane.ShowManualGround(IsSelected(lane));
             }
+            var battleSurfaces = ArenaLanes;
             for (var i = 0; i < positions.Count; i++)
             {
                 var (lane, offset, lateral) = positions[i];
-                var team = i % 2;
-                var name = team == 0 ? "Синий" : "Красный";
-                var color = team == 0 ? new Color(0.15f, 0.55f, 1f) : new Color(1f, 0.25f, 0.18f);
-                var fighter = BattleFighter.Create(lane, offset, team, color, $"{name} {i / 2 + 1}", lateral);
-                fighter.FatalLanding += OnFatalLanding;
+                var team = i % teamCount;
+                var fighter = BattleFighter.Create(lane, offset, team, Colors[team], $"{TeamNames[team]} {i / teamCount + 1}", lateral);
+                fighter.SetArena(battleSurfaces);
+                fighter.Configure(initialHealth, OnDamage);
                 _fighters.Add(fighter);
             }
-            _lastTeamSlot[0] = _lastTeamSlot[1] = -1;
+            Array.Fill(_lastTeamSlot, -1);
             Array.Clear(_teamTurns, 0, _teamTurns.Length);
-            for (var team = 0; team < 2; team++)
+            for (var team = 0; team < teamCount; team++)
             {
                 for (var slot = 0; slot < _ammo.GetLength(1); slot++)
                     _ammo[team, slot] = WeaponBalance.Get((WeaponType)slot).ammo;
             }
-            if (!prepared)
-            {
-                var reserved = positions.Select(point =>
-                    point.Lane.SurfacePoint(point.Offset, point.Lateral, BattleFighter.StandingHeight)).ToArray();
-                _cover.Populate(_lanes, reserved);
-                _supplies.Populate(_lanes, reserved: reserved);
-            }
             LogDeployment("started", positions);
+            _cover.SaveLayout();
+            StartMatch(positions, battleSurfaces);
             BeginTurn(0);
         }
 
@@ -1256,35 +1451,49 @@ namespace RoomBattle
 
         private void Fire(WeaponType weapon, float angle, float speed)
         {
-            if (_active.IsJumping) return;
+            if (!_active || _active.Health <= 0 || _busy || _active.IsJumping) return;
             var profile = WeaponBalance.Get(weapon);
-            var unlockTurn = profile.unlockTurn;
-            if (_teamTurns[_turnTeam] < unlockTurn)
+            speed = Mathf.Clamp(speed, profile.minSpeed, profile.maxSpeed);
+            if (!CanEquip(weapon))
             {
                 if (_turnTeam == 0) OpenWeaponPicker();
+                else FinishAction();
                 return;
             }
-            if (!HasAmmo(_turnTeam, weapon)) return;
             var r = angle * Mathf.Deg2Rad;
             var heading = _turnTeam == 0 ? PlayerAimHeading() : _bot.Heading;
             var direction = (heading * Mathf.Cos(r) + _active.Lane.Normal * Mathf.Sin(r)).normalized;
             var origin = _turnTeam == 0 ? PlayerAimOrigin(heading) : _active.MuzzleInDirection(heading);
             if (profile.placed && !TryFindPlacement(heading, profile.collisionRadius, out origin))
             {
-                if (_turnTeam == 0) SetStatus("Выбери свободную поверхность перед бойцом");
+                if (_turnTeam == 0)
+                {
+                    _statusUntil = Time.unscaledTime + 1f;
+                    SetStatus("Выбери свободную поверхность перед бойцом");
+                }
+                else FinishAction();
                 return;
             }
             if (!profile.placed && !ShotCollision.IsMuzzleClear(_active, origin, profile.collisionRadius, _aimHits))
             {
-                if (_turnTeam == 0) SetStatus("Ствол перекрыт. Отойди от препятствия.");
-                else AdvanceTurn();
+                if (_turnTeam == 0)
+                {
+                    _statusUntil = Time.unscaledTime + 1f;
+                    SetStatus("Ствол перекрыт. Отойди от препятствия.");
+                }
+                else FinishAction();
                 return;
             }
             if (profile.ammo >= 0) _ammo[_turnTeam, (int)weapon]--;
-            _canSelectFighter = false;
             _walkVelocity = Vector2.zero;
+            if (_turnTeam == 0) _savedAngles[(int)weapon] = angle;
             _active.PlayAttack(heading, !profile.placed);
             _busy = true;
+            _phase = Phase.Action;
+            _deadline = Time.time + Mathf.Max(12f, profile.fuse + retreatSeconds + 4f);
+            _retreatUntil = profile.placed ? Time.time + retreatSeconds : -1f;
+            _passUntil = 0f;
+            ClearAimPreview();
             if (profile.hitscan)
             {
                 BattleAudio.Launch(origin, weapon);
@@ -1292,12 +1501,13 @@ namespace RoomBattle
                     origin, 0.075f, 0.08f);
                 if (_turnTeam == 0) PulseController(0.85f, 0.34f, 0.06f);
                 var damageByFighter = new Dictionary<BattleFighter, int>();
+                var damageByCover = new Dictionary<GameObject, (Collider Collider, int Damage)>();
                 var aimRotation = Quaternion.LookRotation(direction, _active.Lane.Normal);
                 var impactCount = 0;
                 for (var round = 0; round < Mathf.Max(1, profile.rounds); round++)
                 {
                     var spread = UnityEngine.Random.insideUnitCircle * profile.spread;
-                    var shot = aimRotation * Quaternion.Euler(spread.y, spread.x, 0f) * Vector3.forward;
+                    var shot = aimRotation * Quaternion.Euler(spread.y, _active.Lane.SideView ? 0f : spread.x, 0f) * Vector3.forward;
                     if (!ShotCollision.TryFindContact(origin, shot * profile.range, 0f,
                             _active.transform, _aimHits, out var hit)) continue;
                     var fighter = hit.collider.GetComponentInParent<BattleFighter>();
@@ -1306,16 +1516,25 @@ namespace RoomBattle
                         damageByFighter.TryGetValue(fighter, out var damage);
                         damageByFighter[fighter] = damage + profile.damage;
                     }
+                    else
+                    {
+                        var obstacle = hit.collider.gameObject;
+                        damageByCover.TryGetValue(obstacle, out var previousHit);
+                        damageByCover[obstacle] = (hit.collider, previousHit.Damage + profile.damage);
+                    }
                     if (impactCount >= 3) continue;
                     impactCount++;
                     ShotFlash.Show("effects/impact", hit.point + hit.normal * 0.005f, 0.09f, 0.18f);
                 }
+                foreach (var (collider, damage) in damageByCover.Values)
+                    _cover.ApplyHit(collider, damage);
+                if (damageByCover.Count > 0) RecheckSupport();
                 foreach (var result in damageByFighter)
                 {
                     result.Key.Damage(result.Value);
                     result.Key.ApplySlow(profile.slowFactor, profile.slowTurns);
                 }
-                AdvanceTurn();
+                FinishAction();
                 return;
             }
             var fuse = GetWeaponFuse(weapon);
@@ -1336,13 +1555,15 @@ namespace RoomBattle
             if (profile.fragments == 0)
             {
                 ApplyWeaponBlast(point, profile.radius, profile.damage);
-                AdvanceTurn();
+                FinishAction();
                 return;
             }
             var remaining = profile.fragments;
             var fragments = new Collider[remaining];
             var accumulated = new Dictionary<BattleFighter, int>();
             var fragmentType = weapon == WeaponType.ClusterGrenade ? WeaponType.Grenade : WeaponType.Banana;
+            ApplyWeaponBlast(point, profile.radius, profile.damage, accumulated, profile.damageCap);
+            Physics.SyncTransforms();
             for (var i = 0; i < profile.fragments; i++)
             {
                 var angle = i * 2f * Mathf.PI / profile.fragments;
@@ -1354,20 +1575,22 @@ namespace RoomBattle
                 fragments[i] = BattleProjectile.Create(origin, velocity, _wind, fragmentType, _active, 1.1f, (impact, _) =>
                 {
                     ApplyWeaponBlast(impact, profile.fragmentRadius, profile.fragmentDamage, accumulated, profile.damageCap);
-                    if (--remaining == 0) AdvanceTurn();
+                    if (--remaining == 0) FinishAction();
                 });
-                for (var j = 0; j < i; j++) Physics.IgnoreCollision(fragments[i], fragments[j]);
+                for (var j = 0; j < i; j++) BattleProjectile.IgnoreSibling(fragments[i], fragments[j]);
             }
-            ApplyWeaponBlast(point, profile.radius, profile.damage, accumulated, profile.damageCap);
         }
 
+        private readonly List<(BattleFighter Fighter, int Damage)> _pushed = new();
         private void ApplyWeaponBlast(Vector3 point, float radius, float damage,
             Dictionary<BattleFighter, int> accumulated = null, int cap = 0)
         {
-            var pushed = new List<(BattleFighter Fighter, int Damage)>(_fighters.Count);
+            var pushed = _pushed;
+            pushed.Clear();
             foreach (var fighter in _fighters)
             {
                 if (!fighter || fighter.Health <= 0) continue;
+                if ((fighter.transform.position - point).sqrMagnitude < radius * radius * 2.25f) fighter.React();
                 var amount = ShotCollision.BlastDamage(point, radius, damage, fighter, _aimHits);
                 if (amount == 0) continue;
                 if (accumulated != null && cap > 0)
@@ -1377,16 +1600,23 @@ namespace RoomBattle
                     accumulated[fighter] = previous + amount;
                 }
                 fighter.Damage(amount);
-                if (amount > 0 && fighter.Health > 0) pushed.Add((fighter, amount));
+                if (amount > 0) pushed.Add((fighter, amount));
             }
             _cover.ApplyBlast(point, radius, damage);
-            foreach (var lane in _lanes)
+            foreach (var lane in _surfaces)
                 if (lane) lane.MarkGroundBlast(point, radius);
+            RecheckSupport();
             foreach (var (fighter, amount) in pushed)
             {
-                Physics.SyncTransforms();
                 fighter.PushFromBlast(point, amount);
             }
+        }
+
+        private void RecheckSupport()
+        {
+            Physics.SyncTransforms();
+            _supplies.CheckSupport(_waterY);
+            foreach (var f in _fighters) if (f && !f.Removed) f.CheckGroundNow();
         }
 
         private void PulseController(float frequency, float intensity, float duration)
@@ -1402,7 +1632,11 @@ namespace RoomBattle
             _hapticEndsAt = 0f;
         }
 
-        private void OnDisable() => StopHaptics();
+        private void OnDisable() => OnApplicationPause(true);
+        private void OnApplicationFocus(bool focused)
+        {
+            if (!focused) OnApplicationPause(true);
+        }
         private void OnApplicationPause(bool paused)
         {
             if (!paused) return;
@@ -1411,28 +1645,16 @@ namespace RoomBattle
             StopHaptics();
         }
 
-        private void OnFatalLanding(BattleFighter fighter)
+        private void FinishAction()
         {
-            if (fighter == _active && !_busy) AdvanceTurn();
-        }
-
-        private void AdvanceTurn()
-        {
-            if (_active) _active.EndCombatTurn();
-            var nextTeam = 1 - _turnTeam;
-            var next = FindNextFighter(nextTeam);
-            var current = FindNextFighter(_turnTeam);
-            if (next >= 0 && current >= 0)
-            {
-                BeginTurn(next);
-                return;
-            }
-            _active = null;
-            _busy = false;
-            _aimMarker.gameObject.SetActive(false);
-            var winner = next >= 0 ? nextTeam : _turnTeam;
-            OpenMenu(next < 0 && current < 0 ? "Ничья" :
-                $"Победили {(winner == 0 ? "синие" : "красные")}");
+            if (_phase == Phase.Control) _deadline = Time.time + 12f;
+            _busy = true;
+            _weaponPicker = false;
+            _chargeStartedAt = -1f;
+            _walkVelocity = Vector2.zero;
+            ClearAimPreview();
+            if (!_menuOpen) SetStatus("Завершение хода", false);
+            WaitForRest();
         }
 
         private int FindNextFighter(int team)
@@ -1441,7 +1663,7 @@ namespace RoomBattle
             {
                 var slot = (_lastTeamSlot[team] + offset) % _fighters.Count;
                 var fighter = _fighters[slot];
-                if (fighter && fighter.Health > 0 && fighter.Team == team) return slot;
+                if (fighter && fighter.Lane && fighter.Health > 0 && fighter.Team == team) return slot;
             }
             return -1;
         }
@@ -1450,18 +1672,28 @@ namespace RoomBattle
         {
             _chargeStartedAt = -1f;
             _weaponPicker = false;
-            _fighterPickerSlot = -1;
             _walkVelocity = Vector2.zero;
+            _passUntil = _statusUntil = _nextAimPreview = 0f;
             _active = _fighters[slot];
             _active.StartCombatTurn();
             _aimHeading = _active.Facing;
+            _manualPower = _fineAim = _aimBlocked = false;
+            _aimAngle = _savedAngles[(int)_weapon] ?? (WeaponBalance.Get(_weapon).hitscan ? 0f : 30f);
+            _status.color = Color.white;
             _turnTeam = _active.Team;
             _teamTurns[_turnTeam]++;
-            _canSelectFighter = _turnTeam == 0;
             _lastTeamSlot[_turnTeam] = slot;
-            _turnRemaining = TurnDuration;
-            var wind = UnityEngine.Random.insideUnitCircle * 0.8f;
+            _currentTurnDuration = TurnDuration;
+            _turnRemaining = _currentTurnDuration;
+            _phase = Phase.Control;
+            _turnCount++;
+            _warnSecond = -1;
+            _betweenTurns = false;
+            _botReady = Time.time + UnityEngine.Random.Range(0.45f, 0.9f);
+            var strength = _windIndex == 0 ? 0 : UnityEngine.Random.Range(0, 4);
+            var wind = UnityEngine.Random.insideUnitCircle.normalized * (strength * (_windIndex == 1 ? 0.14f : 0.27f));
             _wind = new Vector3(wind.x, 0f, wind.y);
+            if (_active.Lane.SideView) _wind = Vector3.Project(_wind, _active.Lane.Tangent);
             _bot.Reset(_difficulty);
             _botTriedRelocation = false;
             _botPlannedWalk = false;
@@ -1471,7 +1703,7 @@ namespace RoomBattle
                 if (item && item.Health > 0) item.SetActive(item == _active);
             if (_turnTeam == 0 && !CanEquip(_weapon)) EquipWeapon(WeaponType.Rocket);
             if (_menuOpen) return;
-            if (_turnTeam == 1)
+            if (_turnTeam != 0)
             {
                 _aimMarker.gameObject.SetActive(false);
                 SetStatus($"Ход бота: {_active.DisplayName}");
@@ -1481,84 +1713,6 @@ namespace RoomBattle
                 UpdateAimMarker();
                 RefreshStatus();
             }
-        }
-
-        private void OpenFighterPicker()
-        {
-            _fighterPickerSlot = _fighters.IndexOf(_active);
-            if (TryGetControllerTip(out var origin) && TryGetRightControllerRotation(out var rotation) &&
-                Physics.Raycast(origin, rotation * Vector3.forward, out var hit, 5f, Physics.DefaultRaycastLayers,
-                    QueryTriggerInteraction.Ignore))
-            {
-                var pointed = hit.collider.GetComponentInParent<BattleFighter>();
-                if (pointed && pointed.Team == 0 && pointed.Health > 0 && pointed.Lane)
-                    _fighterPickerSlot = _fighters.IndexOf(pointed);
-            }
-            _walkVelocity = Vector2.zero;
-            _menuHorizontalLatched = true;
-            _aimMarker.gameObject.SetActive(false);
-            ShowFighterPicker();
-        }
-
-        private void UpdateFighterPicker()
-        {
-            if (OVRInput.GetDown(OVRInput.Button.Two) || OVRInput.GetDown(OVRInput.RawButton.RHandTrigger))
-            {
-                CloseFighterPicker();
-                return;
-            }
-            var input = ReadMenuStick(OVRInput.Get(OVRInput.Axis2D.SecondaryThumbstick));
-            var step = input.x;
-            if (input.y != 0) return;
-            if (step != 0)
-            {
-                for (var i = 1; i <= _fighters.Count; i++)
-                {
-                    var slot = (_fighterPickerSlot + step * i + _fighters.Count) % _fighters.Count;
-                    var fighter = _fighters[slot];
-                    if (!fighter || fighter.Team != 0 || fighter.Health <= 0 || !fighter.Lane) continue;
-                    _fighterPickerSlot = slot;
-                    break;
-                }
-                ShowFighterPicker();
-                return;
-            }
-            if (!OVRInput.GetDown(OVRInput.Button.One))
-            {
-                if (_pickerSeconds != Mathf.CeilToInt(_turnRemaining)) ShowFighterPicker();
-                return;
-            }
-            var selected = _fighters[_fighterPickerSlot];
-            if (!selected || !selected.Lane || selected.Health <= 0) return;
-            _active = selected;
-            _active.StartCombatTurn();
-            _aimHeading = _active.Facing;
-            _lastTeamSlot[0] = _fighterPickerSlot;
-            CloseFighterPicker();
-        }
-
-        private void ShowFighterPicker()
-        {
-            _pickerSeconds = Mathf.CeilToInt(_turnRemaining);
-            var selected = _fighters[_fighterPickerSlot];
-            foreach (var item in _fighters)
-                if (item && item.Health > 0) item.SetActive(item == selected);
-            var roster = _fighters.Where(fighter => fighter && fighter.Health > 0 && fighter.Team == 0 && fighter.Lane)
-                .Select(fighter =>
-                {
-                    var row = $"{fighter.DisplayName} · {fighter.Health} HP{(fighter == _active ? " · сейчас ходит" : "")}";
-                    return fighter == selected ? HighlightMenuRow(row) : row;
-                });
-            SetStatus($"ВЫБОР БОЙЦА · {_pickerSeconds} с\n{string.Join("\n", roster)}\nПравый стик ←→ · A: выбрать · B: отмена");
-        }
-
-        private void CloseFighterPicker()
-        {
-            _fighterPickerSlot = -1;
-            foreach (var fighter in _fighters)
-                if (fighter && fighter.Health > 0) fighter.SetActive(fighter == _active);
-            if (_active && _active.Lane) UpdateAimMarker();
-            RefreshStatus();
         }
 
         private void OpenWeaponPicker()
@@ -1581,6 +1735,7 @@ namespace RoomBattle
                 RefreshStatus();
                 return;
             }
+            if (_pickerSeconds != Mathf.CeilToInt(_turnRemaining)) ShowWeaponPicker();
             if (TryPointAtPanel(_weaponGrid, out var point))
             {
                 if (Mathf.Abs(point.x) < 0.24f && point.y < 0.045f && point.y > -0.31f)
@@ -1605,11 +1760,10 @@ namespace RoomBattle
                     return;
                 }
             }
-            if (_pickerSeconds != Mathf.CeilToInt(_turnRemaining)) ShowWeaponPicker();
         }
 
-        private bool CanEquip(WeaponType weapon) =>
-            HasAmmo(0, weapon) && _teamTurns[0] >= WeaponBalance.Get(weapon).unlockTurn;
+        internal bool CanEquip(WeaponType weapon) =>
+            HasAmmo(_turnTeam, weapon) && _teamTurns[_turnTeam] >= WeaponBalance.Get(weapon).unlockTurn;
 
         private void ShowWeaponPicker()
         {
@@ -1619,17 +1773,16 @@ namespace RoomBattle
             for (var i = 0; i < _weaponTiles.Length; i++)
             {
                 var available = CanEquip((WeaponType)i);
+                var turns = WeaponBalance.Get((WeaponType)i).unlockTurn - _teamTurns[0];
+                _stock[i].text = turns > 0 ? $"через {turns}" : _ammo[0, i] < 0 ? "∞" : _ammo[0, i].ToString();
+                _stock[i].color = available ? Color.white : Color.gray;
                 _weaponTiles[i].color = i == index ? (available ? Color.cyan : new Color(1f, 0.58f, 0.29f)) :
                     available ? Color.white : new Color(0.44f, 0.47f, 0.51f);
             }
-            var mode = profile.placed ? "Установка" : profile.hitscan ? "Прямой выстрел" : "Снаряд";
-            var details = $"Урон {profile.damage} HP · {(profile.hitscan ? "дальность" : "радиус")} {(profile.hitscan ? profile.range : profile.radius):0.##} м";
-            if (profile.placed || BattleProjectile.IsTimedGrenade(_pendingWeapon))
-                details += $" · {GetWeaponFuse(_pendingWeapon):0.#} с";
-            if (profile.fragments > 0) details += $"\nОсколки: {profile.fragments} × {profile.fragmentDamage} HP";
-            var action = !HasAmmo(0, _pendingWeapon) ? "Нет боеприпасов" :
-                !CanEquip(_pendingWeapon) ? $"Доступно с хода {profile.unlockTurn}" : "RT: экипировать";
-            SetStatus($"ОРУЖИЕ · {_pickerSeconds} с\n{WeaponWithAmmo(_pendingWeapon)}\n{mode} · {details}\nНаведи на иконку · {action} · B: закрыть");
+            var action = !HasAmmo(0, _pendingWeapon) ? "Пусто" :
+                !CanEquip(_pendingWeapon) ? $"Через {profile.unlockTurn - _teamTurns[0]} ход." : "RT выбрать";
+            var timer = profile.placed || BattleProjectile.IsTimedGrenade(_pendingWeapon) ? $" · {GetWeaponFuse(_pendingWeapon):0.#} с" : "";
+            SetStatus($"{WeaponWithAmmo(_pendingWeapon)}{timer} · {_pickerSeconds} с\n{action} · B назад");
         }
 
         private bool UpdateBattleButtons()
@@ -1710,6 +1863,7 @@ namespace RoomBattle
 
         private void OnDestroy()
         {
+            ClearMatchEffects();
             _roomCollision.Dispose();
             if (_trajectoryMaterial) Destroy(_trajectoryMaterial);
             if (_statusBackdropMaterial) Destroy(_statusBackdropMaterial);
@@ -1729,7 +1883,7 @@ namespace RoomBattle
         private Vector3 PlayerAimOrigin(Vector3 heading) =>
             _active.transform.position + _active.Lane.Normal * 0.07f + heading * 0.055f;
 
-        private bool TryFindPlacement(Vector3 heading, float radius, out Vector3 position)
+        internal bool TryFindPlacement(Vector3 heading, float radius, out Vector3 position)
         {
             position = default;
             var normal = _active.Lane.Normal;
@@ -1748,15 +1902,27 @@ namespace RoomBattle
             return !Physics.CheckSphere(position, radius, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
         }
 
+        private void ClearAimPreview()
+        {
+            if (_aimMarker) _aimMarker.gameObject.SetActive(false);
+            if (_trajectory) { _trajectory.enabled = false; _trajectory.positionCount = 0; }
+            if (_blastPreview) _blastPreview.enabled = false;
+        }
+
         private void UpdateAimMarker()
         {
-            if (_active == null || !_aimMarker) return;
+            if (!_active || !_active.Lane || !_aimMarker || _active.IsJumping || _busy)
+            {
+                ClearAimPreview();
+                return;
+            }
             var r = _aimAngle * Mathf.Deg2Rad;
             var heading = PlayerAimHeading();
             var origin = PlayerAimOrigin(heading);
             var direction = (heading * Mathf.Cos(r) + _active.Lane.Normal * Mathf.Sin(r)).normalized;
             var profile = WeaponBalance.Get(_weapon);
-            if (!profile.placed && !ShotCollision.IsMuzzleClear(_active, origin, profile.collisionRadius, _aimHits))
+            _aimBlocked = !profile.placed && !ShotCollision.IsMuzzleClear(_active, origin, profile.collisionRadius, _aimHits);
+            if (_aimBlocked)
             {
                 _aimMarker.gameObject.SetActive(false);
                 if (_trajectory) _trajectory.positionCount = 0;
@@ -1772,11 +1938,12 @@ namespace RoomBattle
             if (profile.placed)
             {
                 hasImpact = TryFindPlacement(heading, radius, out impact);
+                _aimBlocked = !hasImpact;
                 count = 0;
             }
             else if (BattleProjectile.IsTimedGrenade(_weapon))
             {
-                impact = PredictGrenade(origin, velocity, radius);
+                impact = PredictGrenade(origin, velocity, radius, _weapon);
                 count = _trajectoryPoints.Length;
                 hasImpact = true;
             }
@@ -1797,7 +1964,7 @@ namespace RoomBattle
             if (_aimMarker.gameObject.activeSelf) _aimMarker.transform.position = impact;
             if (_blastPreview)
             {
-                _blastPreview.enabled = _showTrajectory && hasImpact && !profile.hitscan && profile.radius > 0f;
+                _blastPreview.enabled = PreviewVisible && hasImpact && !profile.hitscan && profile.radius > 0f;
                 if (_blastPreview.enabled)
                 {
                     var center = impact + Vector3.up * 0.008f;
@@ -1809,7 +1976,8 @@ namespace RoomBattle
                     }
                 }
             }
-            if (_showTrajectory && _trajectory)
+            if (_trajectory) _trajectory.enabled = PreviewVisible && count > 1;
+            if (PreviewVisible && _trajectory)
             {
                 _trajectory.positionCount = count;
                 for (var i = 0; i < count; i++) _trajectory.SetPosition(i, _trajectoryPoints[i]);
@@ -1817,10 +1985,10 @@ namespace RoomBattle
             RoomBattleArt.FaceCamera(_aimMarker.transform, Vector3.up);
         }
 
-        private Vector3 PredictGrenade(Vector3 position, Vector3 velocity, float radius)
+        internal Vector3 PredictGrenade(Vector3 position, Vector3 velocity, float radius, WeaponType weapon)
         {
-            var acceleration = WeaponBalance.Acceleration(_weapon, _wind);
-            var fuse = GetWeaponFuse(_weapon);
+            var acceleration = WeaponBalance.Acceleration(weapon, _wind);
+            var fuse = GetWeaponFuse(weapon);
             var dt = fuse / (_trajectoryPoints.Length - 1);
             for (var i = 1; i < _trajectoryPoints.Length; i++)
             {
@@ -1875,9 +2043,13 @@ namespace RoomBattle
         private void EquipWeapon(WeaponType weapon)
         {
             if (_weapon == weapon) return;
+            _savedAngles[(int)_weapon] = _aimAngle;
+            _manualPower = _aimBlocked = false;
+            _nextAimPreview = _nextCombatHudUpdate = 0f;
             _savedShotSpeeds[(int)_weapon] = _shotSpeed;
             _weapon = weapon;
             var profile = WeaponBalance.Get(weapon);
+            _aimAngle = _savedAngles[(int)weapon] ?? (profile.hitscan ? 0f : 30f);
             if (!profile.hitscan && !profile.placed)
             {
                 var saved = _savedShotSpeeds[(int)weapon];
@@ -1889,31 +2061,51 @@ namespace RoomBattle
         private void OpenMenu(string message = null, int[] page = null, int index = 0)
         {
             _chargeStartedAt = -1f;
-            if (_fighterPickerSlot >= 0) CloseFighterPicker();
             _walkVelocity = Vector2.zero;
             _confirmMatchAction = false;
             _weaponPicker = false;
             _confirmedCapacity = 0;
             _menuOpen = true;
-            if (_aimMarker) _aimMarker.gameObject.SetActive(false);
-            SetMenuPage(page ?? MainMenu, message, index);
+            if (_status) _status.color = Color.white;
+            if (_active) Time.timeScale = 0f;
+            ClearAimPreview();
+            _parents.Clear();
+            if (page == ArenaMenu || page == SurfaceMenu || page == QuestRoomMenu || page == RoomFallbackMenu)
+                _parents.Push((MainMenu, Array.IndexOf(MainMenu,13)));
+            if (page == ArenaMenu || page == QuestRoomMenu || page == RoomFallbackMenu)
+                _parents.Push((SurfaceMenu, Array.IndexOf(SurfaceMenu,page == ArenaMenu ? 52 : 36)));
+            if (page == RoomFallbackMenu) _parents.Push((QuestRoomMenu,0));
+            if (page == ArenaMenu && (_menuPage == SideMenu || _menuPage == VirtualMenu))
+            {
+                _parents.Pop();
+                _parents.Push((SurfaceMenu,Array.IndexOf(SurfaceMenu,_menuPage == SideMenu ? 16 : 29)));
+                _parents.Push((_menuPage,_menuIndex));
+            }
+            SetMenuPage(page ?? (_active ? PauseMenu : MainMenu), message, index);
+        }
+
+        private void EnterPage(int[] page)
+        {
+            _parents.Push((_menuPage, _menuIndex));
+            SetMenuPage(page);
         }
 
         private void SetMenuPage(int[] page, string message = null, int index = 0)
         {
             _confirmRemoveSurface = false;
-            if (_menuPage == MainMenu && page != MainMenu) _mainMenuIndex = _menuIndex;
+            _repeatDirection = 0;
             _menuPage = page;
             _menuIndex = Mathf.Clamp(index, 0, VisibleMenuCount() - 1);
             _menuHorizontalLatched = true;
             ShowDeploymentMarkers();
             var showSurfaces = page == SurfaceMenu || page == ArenaMenu || !_active;
-            foreach (var lane in _lanes) if (lane) lane.ShowPreview(showSurfaces);
+            foreach (var lane in _lanes) if (lane) lane.ShowPreview(page != Results && showSurfaces && IsSelected(lane));
             ShowMenu(message);
         }
 
         private void CloseMenu()
         {
+            if (_menuPage == Results) { ResetMatch(); OpenMenu(); return; }
             if (_manualSurfaceSelection >= 0)
             {
                 if (_confirmRemoveSurface)
@@ -1930,14 +2122,16 @@ namespace RoomBattle
                 ShowMenu("Действие отменено.");
                 return;
             }
-            if (_menuPage == ArenaMenu)
+            if (_menuPage == RoomFallbackMenu) _unmatchedRoom = null;
+            if (_parents.Count > 0)
             {
-                SetMenuPage(SurfaceMenu, index: Array.IndexOf(SurfaceMenu, 15));
+                var parent = _parents.Pop();
+                SetMenuPage(parent.Page, index: parent.Index);
                 return;
             }
-            if (_menuPage != MainMenu)
+            if (_menuPage != MainMenu && _menuPage != PauseMenu)
             {
-                SetMenuPage(MainMenu, index: _mainMenuIndex);
+                SetMenuPage(_active ? PauseMenu : MainMenu);
                 return;
             }
             if (ActiveFighterLostSurface())
@@ -1947,7 +2141,8 @@ namespace RoomBattle
             }
             if (!_active)
             {
-                ShowMenu("Сначала запусти бой или создай поверхность");
+                _menuIndex = 0;
+                ShowMenu();
                 return;
             }
             ResumeFight();
@@ -1955,18 +2150,20 @@ namespace RoomBattle
 
         private void ResumeFight()
         {
+            Time.timeScale = 1f;
             _confirmMatchAction = false;
             _menuOpen = false;
             foreach (var lane in _lanes) if (lane) lane.ShowPreview(false);
             if (_turnTeam == 0 && !_busy) UpdateAimMarker();
-            if (_turnTeam == 1) SetStatus($"Ход бота: {_active.DisplayName}");
+            if (_turnTeam != 0) SetStatus($"Ход бота: {_active.DisplayName}");
             else RefreshStatus();
         }
 
         private void UpdateMenu()
         {
             if (OVRInput.GetDown(OVRInput.Button.Two)) { CloseMenu(); return; }
-            var confirmButton = OVRInput.GetDown(OVRInput.Button.One);
+            var confirmButton = OVRInput.GetDown(OVRInput.Button.One) ||
+                OVRInput.GetDown(OVRInput.RawButton.RIndexTrigger);
             if (_confirmMatchAction)
             {
                 if (!confirmButton) return;
@@ -1987,7 +2184,7 @@ namespace RoomBattle
                 var planar = OVRInput.Get(OVRInput.RawButton.LHandTrigger);
                 var rightStick = OVRInput.Get(OVRInput.Axis2D.SecondaryThumbstick);
                 var adjustment = ReadManualAdjustment(planar ? rightStick : new Vector2(0f, rightStick.y));
-                var selectionConfirm = confirmButton || OVRInput.GetDown(OVRInput.RawButton.RIndexTrigger);
+                var selectionConfirm = confirmButton;
                 if (selectionStep != 0 || selectionConfirm || adjustment != Vector2.zero)
                     UpdateManualSurfaceSelection(selectionStep,
                         selectionConfirm && selectionStep == 0 && adjustment == Vector2.zero, adjustment, planar);
@@ -2003,18 +2200,31 @@ namespace RoomBattle
                 return;
             }
             var step = input.x;
-            var confirm = step == 0 && (confirmButton || OVRInput.GetDown(OVRInput.RawButton.RIndexTrigger));
+            var confirm = step == 0 && confirmButton;
             var item = _menuPage[_menuIndex];
-            if (IsConfigurableMenuItem(item) ? step == 0 : !confirm) return;
-            if (_busy && item != 9 && item != 10)
+            if (confirm && IsConfigurableMenuItem(item))
             {
-                ShowMenu("Дождись окончания выстрела или заверши бой.");
-                return;
+                if (item == 50) item = _menuPage == SideMenu ? 41 : 31;
+                else if (item == 40) item = 41;
+                else if (item == 30) item = 31;
+                else if (item == 7) step = _showTrajectory ? -1 : 1;
+                else if (item == 11) step = _randomDeployment ? -1 : 1;
+                else if (item == 19) step = _mixedReality ? -1 : 1;
+                else if (item == 24) step = _pressToFire ? -1 : 1;
+                else { ShowMenu("Измени значение стиком ← или →"); return; }
             }
+            if (IsConfigurableMenuItem(item) ? step == 0 : !confirm) return;
+            var blocked = BlockedReason(item);
+            if (blocked != null) { ShowMenu(blocked); return; }
             switch (item)
             {
                 case 0:
-                    if (_lanes.Count == 0) { SetMenuPage(SurfaceMenu, "Загрузи комнату или нарисуй площадку."); break; }
+                    if (ArenaLanes.Count == 0)
+                    {
+                        CreateSideArena();
+                        if (_preparedDeployment != null) { _menuOpen=false; RestartGame(); }
+                        break;
+                    }
                     if (_active && !_confirmMatchAction && _confirmedCapacity == 0)
                     {
                         _confirmMatchAction = true;
@@ -2025,7 +2235,7 @@ namespace RoomBattle
                     _menuOpen = false; RestartGame(); break;
                 case 1: _menuOpen = false; StartCoroutine(LoadRoom()); break;
                 case 2: StartCoroutine(CaptureAndReload()); break;
-                case 3: EnterManualSetup(); break;
+                case 3: SetRealityMode(true); EnterManualSetup(); break;
                 case 4: CycleWeapon(step); ShowMenu(); break;
                 case 5:
                     _difficulty = Mathf.Clamp(_difficulty + step, 0, DifficultyNames.Length - 1);
@@ -2035,14 +2245,14 @@ namespace RoomBattle
                     ShowMenu();
                     break;
                 case 6:
-                    var size = Mathf.Clamp(_teamSize + step, 1, MaxTeamSize);
+                    var size = Mathf.Clamp(_teamSize + step, 0, MaxTeamSize);
                     if (size == _teamSize) break;
-                    var refreshArena = _menuPage == ArenaMenu && _preparedDeployment != null;
+                    var refreshArena = _preparedDeployment != null && !_active;
                     ClearPreparedArena();
                     _teamSize = size;
                     PlayerPrefs.SetInt(TeamSizeKey, _teamSize);
                     PlayerPrefs.Save();
-                    if (refreshArena) RegenerateArena();
+                    if (refreshArena) RegenerateArena(false);
                     else ShowMenu();
                     break;
                 case 7:
@@ -2058,30 +2268,131 @@ namespace RoomBattle
                     ShowMenu();
                     break;
                 case 9: CloseMenu(); break;
-                case 12: SetMenuPage(FightMenu); break;
-                case 13: SetMenuPage(SurfaceMenu); break;
-                case 15: SetMenuPage(ArenaMenu); break;
-                case 16: GenerateScannedArena(); break;
-                case 17: RegenerateArena(); break;
+                case 12: EnterPage(FightMenu); break;
+                case 21: EnterPage(ControlsMenu); break;
+                case 22: ChangeControlSetting("RoomBattle.WalkSpeed", ref _walkSpeedIndex, step, 2); break;
+                case 23: ChangeControlSetting("RoomBattle.AimSpeed", ref _aimSpeedIndex, step, 2); break;
+                case 24:
+                    _chargeStartedAt = -1f;
+                    _pressToFire = step > 0;
+                    PlayerPrefs.SetInt("RoomBattle.PressToFire", _pressToFire ? 1 : 0);
+                    PlayerPrefs.Save();
+                    ShowMenu();
+                    break;
+                case 25: ChangeControlSetting("RoomBattle.TurnTime", ref _turnTimeIndex, step, 3); break;
+                case 26:
+                    ChangeControlSetting("RoomBattle.ObjectDensity", ref _densityIndex, step, 2);
+                    if (!_active && _preparedDeployment != null) RegenerateArena(false,true);
+                    break;
+                case 27: ChangeControlSetting("RoomBattle.Wind", ref _windIndex, step, 2); break;
+                case 28:
+                {
+                    var maps = _lanes.Where(l => l).Select(SourceOf).Distinct().OrderBy(source => source).ToList();
+                    if (maps.Count <= 1) { ShowMenu("Другие карты можно создать в меню выбора карты."); break; }
+                    var map = maps[(maps.IndexOf(_arenaSource) + step + maps.Count) % maps.Count];
+                    SetArenaSource(map);
+                    if (map == ArenaSource.Virtual) SetRealityMode(false);
+                    RegenerateArena();
+                    break;
+                }
+                case 29: EnterPage(VirtualMenu); break;
+                case 50: ChangeControlSetting("RoomBattle.ArenaScale", ref _scaleIndex, step, ArenaScales.Length-1); break;
+                case 30: ChangeControlSetting("RoomBattle.VirtualSize", ref _virtualSize, step, 2); break;
+                case 31: CreateVirtualArena(); break;
+                case 32: EnterPage(WeaponsMenu); break;
+                case 33:
+                    var room = _unmatchedRoom;
+                    _unmatchedRoom = null;
+                    PrepareScannedRoom(room);
+                    break;
+                case 34: _menuOpen = false; StartCoroutine(DiagnoseRoomLoad()); break;
+                case 35: BeginSavedArenaPlacement(); break;
+                case 37:
+                case 38:
+                    var original = _opening;
+                    ResetMatch(true);
+                    _preparedDeployment = item == 37 ? original : FindDeployment(true);
+                    if (_preparedDeployment != null && _preparedDeployment.Count > 0)
+                    {
+                        var reserved = _preparedDeployment.Select(p => p.Lane.StandingPoint(p.Offset, p.Lateral)).ToArray();
+                        _supplies.Populate(ArenaLanes, reserved: reserved);
+                    }
+                    RestartGame();
+                    break;
+                case 16: EnterPage(SideMenu); break;
+                case 20: EnterPage(RulesMenu); break;
+                case 47: EnterPage(HelpMenu); break;
+                case 48:
+                    if (_arenaSource == ArenaSource.Side) EnterPage(SideMenu);
+                    else EnterPage(_arenaSource == ArenaSource.Drawn ? DrawnEditMenu : EditMenu);
+                    break;
+                case 51: EnterPage(AdvancedMenu); break;
+                case 52:
+                    if (_lanes.Any(l=>l && !IsSelected(l))) EnterPage(MapMenu);
+                    else goto case 15;
+                    break;
+                case 49:
+                    landscape.layout = (ArenaRelief.Layout)(((int)landscape.layout + step + LayoutNames.Length) % LayoutNames.Length);
+                    ShowMenu("Применить выбор — «Новый рельеф»");
+                    break;
+                case 42:
+                    matchSeconds = Mathf.Clamp(matchSeconds + step * 60, 60, 3600);
+                    PlayerPrefs.SetInt("RoomBattle.MatchSeconds",matchSeconds);
+                    break;
+                case 43:
+                    suddenDeath = (SuddenDeath)(((int)suddenDeath + step + 4) % 4);
+                    PlayerPrefs.SetInt("RoomBattle.Death",(int)suddenDeath);
+                    break;
+                case 44:
+                    supplyInterval = Mathf.Clamp(supplyInterval + step,1,12);
+                    PlayerPrefs.SetInt("RoomBattle.Supply",supplyInterval);
+                    break;
+                case 45:
+                    retreatSeconds = Mathf.Clamp(retreatSeconds + step,0f,10f);
+                    PlayerPrefs.SetFloat("RoomBattle.Retreat",retreatSeconds);
+                    break;
+                case 46: RegenerateArena(); break;
+                case 40:
+                    _sideIndex = (_sideIndex + step + SideNames.Length) % SideNames.Length;
+                    PlayerPrefs.SetInt("RoomBattle.Side",_sideIndex);
+                    PlayerPrefs.Save();
+                    ShowMenu();
+                    break;
+                case 41: CreateSideArena(); break;
+                case 39: ResetMatch(); OpenMenu(); break;
+                case 36: EnterPage(QuestRoomMenu); break;
+                case 13: EnterPage(SurfaceMenu); break;
+                case 15:
+                    if (ArenaLanes.Count == 0) { ShowMenu("Сначала создай карту одним из пунктов выше."); break; }
+                    EnterPage(ArenaMenu);
+                    if (_preparedDeployment == null) RegenerateArena();
+                    break;
+                case 17: RegenerateArena(false,true); break;
                 case 18: ReshuffleArenaFighters(); break;
                 case 19:
                     SetRealityMode(step > 0);
-                    if (!_lanes.Any(lane => lane) && !_mixedReality) CreateVirtualArena();
-                    else ShowMenu();
+                    ShowMenu();
                     break;
-                case 20: CreateVirtualArena(); break;
                 case 14:
                     if (_fighters.Count > 0) { ShowMenu("Сначала выбери «Завершить бой»."); break; }
+                    if (!_lanes.Any(lane => lane && SourceOf(lane) == ArenaSource.Drawn))
+                    { ShowMenu("Сначала нарисуй свою арену."); break; }
+                    if (_arenaSource != ArenaSource.Drawn)
+                    {
+                        SetArenaSource(ArenaSource.Drawn);
+                        SetRealityMode(true);
+                    }
                     _manualSurfaceSelection = 0;
                     _manualHeightLatched = true;
                     UpdateManualSurfaceSelection(0, false);
                     break;
                 case 11:
-                    if (_randomDeployment != (step > 0)) ClearPreparedArena();
+                    var updatePositions = _preparedDeployment != null && _randomDeployment != (step > 0);
                     _randomDeployment = step > 0;
                     PlayerPrefs.SetInt(RandomDeploymentKey, _randomDeployment ? 1 : 0);
                     PlayerPrefs.Save();
-                    ShowMenu();
+                    if (updatePositions) RegenerateArena(false);
+                    else ShowMenu();
                     break;
                 case 10:
                     if (!_active && _fighters.Count == 0)
@@ -2093,11 +2404,21 @@ namespace RoomBattle
                     ShowConfirmation("ЗАВЕРШИТЬ БОЙ?", "Текущий матч будет закрыт.");
                     break;
             }
+            if (item >= 42 && item <= 45) { PlayerPrefs.Save(); ShowMenu(); }
+        }
+
+        private void ChangeControlSetting(string key, ref int value, int step, int maximum)
+        {
+            value = Mathf.Clamp(value + step, 0, maximum);
+            PlayerPrefs.SetInt(key, value);
+            PlayerPrefs.Save();
+            _walkVelocity = Vector2.zero;
+            ShowMenu();
         }
 
         private void UpdateManualSurfaceSelection(int step, bool confirm, Vector2 adjustment = default, bool planar = false)
         {
-            var manual = _lanes.Where(lane => lane && lane.IsManual).ToArray();
+            var manual = _lanes.Where(lane => lane && SourceOf(lane) == ArenaSource.Drawn).ToArray();
             if (manual.Length == 0) { CloseManualSurfaceSelection("Ручных площадок нет."); return; }
             if (step != 0)
             {
@@ -2119,7 +2440,10 @@ namespace RoomBattle
                 _lanes.Remove(selected);
                 selected.gameObject.SetActive(false);
                 Destroy(selected.gameObject);
+                SaveDrawnArena();
                 CloseManualSurfaceSelection("Площадка убрана.");
+                if (ArenaLanes.Count > 0) RegenerateArena();
+                else SetMenuPage(SurfaceMenu, "Нарисуй новую арену или выбери другой источник.");
                 return;
             }
             if (confirm)
@@ -2137,8 +2461,10 @@ namespace RoomBattle
         {
             _manualSurfaceSelection = -1;
             _confirmRemoveSurface = false;
-            foreach (var lane in _lanes) if (lane) lane.ShowPreview(true);
-            ShowMenu(message);
+            foreach (var lane in _lanes) if (lane) lane.ShowPreview(IsSelected(lane));
+            SaveDrawnArena();
+            if (message == null && ArenaLanes.Count > 0 && _preparedDeployment == null) RegenerateArena();
+            else ShowMenu(message);
         }
 
         private int ReadHorizontalStep(float value)
@@ -2151,22 +2477,37 @@ namespace RoomBattle
 
         private Vector2Int ReadMenuStick(Vector2 stick)
         {
-            if (Mathf.Abs(stick.y) > Mathf.Abs(stick.x))
-                return new Vector2Int(0, ReadHorizontalStep(stick.y));
-            return new Vector2Int(ReadHorizontalStep(stick.x), 0);
+            if (Mathf.Abs(stick.y) <= Mathf.Abs(stick.x))
+            {
+                _repeatDirection = 0;
+                return new Vector2Int(ReadHorizontalStep(stick.x), 0);
+            }
+            var direction = ReadHorizontalStep(stick.y);
+            if (direction != 0)
+            {
+                _repeatDirection = direction;
+                _repeatAt = Time.unscaledTime + 0.48f;
+            }
+            else if (Mathf.Abs(stick.y) < 0.65f) _repeatDirection = 0;
+            else if (_repeatDirection == Mathf.Sign(stick.y) && Time.unscaledTime >= _repeatAt)
+            {
+                direction = _repeatDirection;
+                _repeatAt = Time.unscaledTime + 0.18f;
+            }
+            return new Vector2Int(0, direction);
         }
 
-        private int VisibleMenuCount() => _menuPage == MainMenu && !_active
-            ? MainMenu.Length - 1 : _menuPage.Length;
+        private int VisibleMenuCount() => _menuPage.Length;
 
-        private static bool IsConfigurableMenuItem(int item) => (item >= 4 && item <= 8) || item == 11 || item == 19;
+        private static bool IsConfigurableMenuItem(int item) =>
+            item is >= 4 and <= 8 or 11 or 19 or >= 22 and <= 28 or 30 or 40 or >= 42 and <= 45 or 49 or 50;
 
         private static string HighlightMenuRow(string row) => $"<color=#79EFFF>› {row}</color>";
 
         private void ShowConfirmation(string title, string description)
         {
             _menuHorizontalLatched = true;
-            SetStatus($"{title}\n{description}\n\nA: подтвердить · B: отменить");
+            SetStatus($"{title}\n{description}\n\nA/RT: подтвердить · B: отменить");
         }
 
         private void EndMatch()
@@ -2178,23 +2519,26 @@ namespace RoomBattle
         private bool ActiveFighterLostSurface() =>
             !ReferenceEquals(_active, null) && (!_active || !_active.Lane);
 
-        private void ResetMatch()
+        private void ResetMatch(bool restoreLayout = false)
         {
+            ClearMatchEffects();
             foreach (var lane in _lanes)
-                if (lane) lane.ShowManualGround(false);
+                if (lane) { lane.ResetGroundDamage(); lane.ShowManualGround(false); }
             _preparedDeployment = null;
             ClearDeploymentMarkers();
             _chargeStartedAt = -1f;
             BattleProjectile.CancelAll();
+            _retreatUntil = -1f;
+            _passUntil = 0f;
             _busy = false;
             foreach (var fighter in _fighters)
                 if (fighter) { fighter.gameObject.SetActive(false); Destroy(fighter.gameObject); }
             _fighters.Clear();
             _active = null;
             _weaponPicker = false;
-            _fighterPickerSlot = -1;
             _walkVelocity = Vector2.zero;
-            _cover.Clear();
+            if (restoreLayout) _cover.RestoreLayout();
+            else _cover.Clear();
             _supplies.Clear();
             _aimMarker.gameObject.SetActive(false);
         }
@@ -2210,6 +2554,19 @@ namespace RoomBattle
             }
             _menuOpen = false;
             _sceneLoading = true;
+            yield return WaitForRoomFocus();
+            if (!HasRoomFocus()) { CancelRoomLoadWithoutFocus(); yield break; }
+            yield return EnsureSpatialPermission();
+#if UNITY_ANDROID
+            if (!Permission.HasUserAuthorizedPermission(SpatialPermission))
+            {
+                _sceneLoading = false;
+                OpenRoomLoadFailure("Разреши игре доступ к пространственным данным в настройках Quest.", 2);
+                yield break;
+            }
+#endif
+            yield return WaitForRoomFocus();
+            if (!HasRoomFocus()) { CancelRoomLoadWithoutFocus(); yield break; }
             SetStatus("Заверши настройку пространства в меню Quest");
             var capture = CaptureRoom();
             yield return new WaitUntil(() => capture.IsCompleted);
@@ -2223,6 +2580,19 @@ namespace RoomBattle
             yield return LoadRoom();
         }
 
+        private string BlockedReason(int item)
+        {
+            if (_busy && _active && item != 9 && item != 10 && item != 47) return "Дождись завершения действия.";
+            if (_active && item is 1 or 2 or 3 or 28 or 31 or 34 or 35 or 41) return "Сначала заверши бой.";
+            if (item == 4 && _active && _turnTeam != 0) return "Инвентарь доступен в свой ход.";
+            if (item == 35 && !LocalArenaStore.HasSaved && !_lanes.Any(l => l && SourceOf(l) == ArenaSource.Drawn)) return "Сначала сохрани свою арену.";
+            if ((item == 15 || item == 52) && !_lanes.Any(IsSelected)) return "Сначала создай карту.";
+            if (item == 14 && _arenaSource != ArenaSource.Drawn) return "Редактирование доступно для ручной карты.";
+            if (item == 28 && !_lanes.Any(l => l && !IsSelected(l))) return "Других готовых карт пока нет.";
+            if ((item == 46 || item == 49) && _arenaSource == ArenaSource.Side) return "Выбери другой боковой уровень.";
+            return null;
+        }
+
         private void ShowMenu(string message = null)
         {
             var icon = MenuIconNames[_menuPage[_menuIndex]];
@@ -2233,37 +2603,62 @@ namespace RoomBattle
                 {
                     4 => $": {(_active ? WeaponWithAmmo() : WeaponName(_weapon))}",
                     5 => $": {DifficultyNames[_difficulty]}",
-                    6 => $": {_teamSize}",
+                    6 => $": {TeamSizeLabel}",
                     7 => _showTrajectory ? ": вкл." : ": выкл.",
                     8 => $": {_grenadeFuse} с",
                     11 => _randomDeployment ? ": вкл." : ": выкл.",
                     19 => _mixedReality ? ": MR" : ": VR",
+                    22 => $": {SettingLevels[_walkSpeedIndex]}",
+                    23 => $": {SettingLevels[_aimSpeedIndex]}",
+                    24 => _pressToFire ? ": нажатие" : ": заряд и отпускание",
+                    25 => $": {TurnDuration:0} с",
+                    26 => $": {SettingLevels[_densityIndex]}",
+                    27 => _windIndex == 0 ? ": выкл." : _windIndex == 1 ? ": слабый" : ": сильный",
+                    28 => $": {ArenaName}",
+                    35 => BlockedReason(35) == null ? "" : " (пока нет)",
+                    49 => $": {LayoutNames[(int)landscape.layout]}",
+                    42 => $": {Clock(matchSeconds)}",
+                    43 => $": {DeathLabels[(int)suddenDeath]}",
+                    44 => $": {supplyInterval} ход.",
+                    45 => retreatSeconds == 0 ? ": выкл." : $": {retreatSeconds:0.#} с",
+                    40 => $": {_sideIndex + 1}/10 · {SideNames[_sideIndex]}",
+                    30 => $": {VirtualDimensions.x:0.0} × {VirtualDimensions.y:0.0} м",
+                    50 => _menuPage == SideMenu ? $": {SideWidth(_sideIndex):0.0} м" : $": площадь ×{ArenaScale}",
                     _ => ""
                 };
-                var label = item == 9 && _menuPage == MainMenu ? "Вернуться в бой" : MenuItems[item];
+                var label = item == 9 && _menuPage == PauseMenu ? "Вернуться в бой" : MenuItems[item];
                 if (item == 0 && _active) label = "Начать новый бой";
-                var row = $"{label}{value}";
+                if (item == 0 && !_active && !_lanes.Any(IsSelected)) label = "Быстрый бой";
+                if (item == 48 && _arenaSource == ArenaSource.Side) label = "Сменить уровень";
+                var adjustable = IsConfigurableMenuItem(item);
+                var row = adjustable && i == _menuIndex ? $"{label}  ‹ {value.TrimStart(':',' ')} ›" : $"{label}{value}";
+                if (BlockedReason(item) != null)
+                    return $"<color=#96A3AA>{(i == _menuIndex ? "›  " : "")}{row}</color>";
                 return i == _menuIndex ? $"<color=#F4DB86><b>›  {row}</b></color>" : $"<color=#E2EFF2>{row}</color>";
             });
-            var title = _menuPage == ArenaMenu ? "ГЕНЕРАЦИЯ АРЕНЫ" : _menuPage == SurfaceMenu ? "ПЛОЩАДКИ" :
-                _menuPage == FightMenu ? "НАСТРОЙКИ БОЯ" : "WORMS ZM MR";
-            var available = _lanes.Count(lane => lane);
-            var manual = _lanes.Count(lane => lane && lane.IsManual);
-            var mesh = _menuPage == ArenaMenu ? _lanes.Count(lane => lane && lane.MeshSupport) : 0;
-            var state = _menuPage == ArenaMenu
-                ? $"Плоскости: {available - manual - mesh} · 3D-сетка: {mesh} · бой {_teamSize}×{_teamSize}"
-                : _menuPage == SurfaceMenu
-                ? $"Голубые из скана: {available - manual} · зелёные вручную: {manual}"
-                : $"{(_mixedReality ? "MR" : "VR")} · площадок: {available}";
-            if (_menuPage == ArenaMenu && _preparedDeployment != null)
-            {
-                var occupied = _preparedDeployment.Select(point => point.Lane).Distinct().Count();
-                state += $"\nМест: {_preparedDeployment.Count}/{_teamSize * 2} · задействовано площадок: {occupied}";
-            }
-            var action = IsConfigurableMenuItem(_menuPage[_menuIndex])
-                ? "←/→: изменить"
-                : _menuPage[_menuIndex] == 9 ? "A/RT: вернуться" : "A/RT: выбрать";
-            SetStatus($"<color=#F4DB86><b>{title}</b></color>\n<color=#A9CECA>{state}</color>{(string.IsNullOrEmpty(message) ? "" : $"\n{message}")}\n\n{string.Join("\n", lines)}\n\n<color=#A9CECA>↑/↓: выбор · {action} · B: назад</color>");
+            var title = _menuPage == AdvancedMenu ? "Дополнительные правила" : _menuPage == MapMenu ? "Готовые карты" :
+                (_menuPage == EditMenu || _menuPage == DrawnEditMenu) ? "Изменить карту" : _menuPage == SideMenu ? "Боковые уровни" : _menuPage == RulesMenu ? "Правила матча" :
+                _menuPage == HelpMenu ? "Как играть" : _menuPage == Results ? _summary : _menuPage == ArenaMenu ? "Подготовка боя" : _menuPage == SurfaceMenu ? "Выбор карты" :
+                _menuPage == FightMenu ? "Настройки" : _menuPage == ControlsMenu ? "Управление" :
+                _menuPage == VirtualMenu ? "Автоматическая VR-карта" : _menuPage == WeaponsMenu ? "Оружие и прицел" :
+                (_menuPage == RoomFallbackMenu || _menuPage == QuestRoomMenu) ? "Комната и разметка" : _menuPage == PauseMenu ? "Пауза" : "WORMS ZM MR";
+            var mapLanes = ArenaLanes;
+            var state = "";
+            if (_menuPage == MainMenu)
+                state = mapLanes.Count == 0 ? $"Быстрый бой · {SideNames[_sideIndex]} · {SideWidth(_sideIndex):0.0} м" : ArenaName;
+            if (_menuPage == ArenaMenu && mapLanes.Count > 0)
+                state = $"{ArenaName} · {teamCount} × {(_preparedDeployment?.Count ?? 0)/teamCount} · {(_mixedReality ? "MR" : "VR")}";
+            if (_menuPage == RoomFallbackMenu) state = "В шлеме сохранена одна комната";
+            if (_menuPage == HelpMenu)
+                state = "Левый стик — ход · A — прыжок\nПравый стик — прицел · правый хват — точно\nЛевый хват + правый стик ←→ — мощность\nRT — действие · B — сброс мощности\nB дважды — пропуск хода · Menu — пауза";
+            var selected = _menuPage[_menuIndex];
+            var action = BlockedReason(selected) ?? (selected is 30 or 40 or 50 ? "←/→ выбрать · A/RT создать" :
+                selected is 7 or 11 or 19 or 24 ? "A/RT переключить" :
+                IsConfigurableMenuItem(selected) ? "←/→ изменить" : "A/RT выбрать");
+            var back = _menuPage == MainMenu ? "" : _menuPage == PauseMenu ? " · B продолжить" : " · B назад";
+            var subtitle = string.IsNullOrEmpty(message) ? state : message;
+            var hint = string.IsNullOrEmpty(subtitle) ? "" : $"\n<color=#A9CECA>{subtitle}</color>";
+            SetStatus($"<color=#F4DB86><b>{title}</b></color>{hint}\n\n{string.Join("\n", lines)}\n\n<color=#A9CECA>{action}{back}</color>");
         }
 
         private void ClearScannedLanes()
@@ -2275,7 +2670,7 @@ namespace RoomBattle
             for (var i = _lanes.Count - 1; i >= 0; i--)
             {
                 var lane = _lanes[i];
-                if (lane && lane.IsManual) continue;
+                if (lane && SourceOf(lane) != ArenaSource.Room) continue;
                 _lanes.RemoveAt(i);
                 if (lane) { lane.gameObject.SetActive(false); Destroy(lane.gameObject); }
             }
@@ -2378,6 +2773,7 @@ namespace RoomBattle
             _weaponGrid.SetParent(_status.transform, false);
             _weaponGrid.localPosition = new Vector3(0f, -0.115f, -0.004f);
             _weaponTiles = new SpriteRenderer[_ammo.GetLength(1)];
+            _stock = new TextMesh[_weaponTiles.Length];
             for (var i = 0; i < _weaponTiles.Length; i++)
             {
                 var profile = WeaponBalance.Get((WeaponType)i);
@@ -2387,9 +2783,15 @@ namespace RoomBattle
                     -(i / WeaponGridColumns) * WeaponTileSpacing, 0f);
                 tile.sprite = RoomBattleArt.GetResourceSprite("WeaponsPack/" + profile.icon) ??
                               RoomBattleArt.GetResourceSprite("MenuIcons/crosshair");
-                tile.transform.localScale = Vector3.one * 0.062f;
+                tile.transform.localScale = Vector3.one * 0.051f;
                 tile.sortingOrder = 3;
                 _weaponTiles[i] = tile;
+                var count = _stock[i] = new GameObject("Stock").AddComponent<TextMesh>();
+                count.transform.SetParent(_weaponGrid, false);
+                count.transform.localPosition = tile.transform.localPosition + new Vector3(0f, -0.032f, -0.006f);
+                count.anchor = TextAnchor.MiddleCenter;
+                count.fontSize = 42;
+                count.characterSize = 0.0045f;
             }
             _weaponGrid.gameObject.SetActive(false);
             _panelPointer = new GameObject("Menu pointer").AddComponent<SpriteRenderer>();
@@ -2456,10 +2858,10 @@ namespace RoomBattle
         {
             if (!_walkArrow) return;
             _walkArrow.enabled = _active && _active.Lane && _active.IsWalking &&
-                !_menuOpen && !_sceneLoading && !_manualSetup && !_weaponPicker && _fighterPickerSlot < 0;
+                !_menuOpen && !_sceneLoading && !_manualSetup && !_weaponPicker;
             if (!_walkArrow.enabled) return;
             var normal = _active.Lane.Normal;
-            _walkArrowMaterial.color = _active.Team == 0 ? new Color(0.32f, 0.92f, 1f) : new Color(1f, 0.63f, 0.27f);
+            _walkArrowMaterial.color = Colors[_active.Team];
             _walkArrow.transform.SetPositionAndRotation(_active.transform.position -
                 normal * (BattleFighter.StandingHeight - 0.012f), Quaternion.LookRotation(_active.WalkDirection, normal));
         }
@@ -2490,6 +2892,72 @@ namespace RoomBattle
             return button;
         }
 
+        private void SaveDrawnArena() =>
+            LocalArenaStore.Save(_lanes.Where(lane => lane && SourceOf(lane) == ArenaSource.Drawn).ToList());
+
+        private void BeginSavedArenaPlacement()
+        {
+            if (_active) { ShowMenu("Сначала заверши бой."); return; }
+            if (!LocalArenaStore.HasSaved) { ShowMenu("Сначала нарисуй свою арену. Игра сохранит её автоматически."); return; }
+            if (_lanes.Any(lane => lane && SourceOf(lane) == ArenaSource.Drawn))
+            {
+                SetArenaSource(ArenaSource.Drawn);
+                SetRealityMode(true);
+                OpenMenu(page: ArenaMenu);
+                RegenerateArena();
+                return;
+            }
+            SetRealityMode(true);
+            _placingSavedArena = true;
+            _menuOpen = false;
+            _savedArenaOrigin = null;
+            SetStatus("Восстановление арены\nПоднеси контроллер к центру первой площадки.\nRT: отметить центр · B: отменить");
+        }
+
+        private void UpdateSavedArenaPlacement()
+        {
+            if (OVRInput.GetDown(OVRInput.Button.Two)) { CancelSavedArenaPlacement(); return; }
+            if (!OVRInput.GetDown(OVRInput.RawButton.RIndexTrigger)) return;
+            if (!TryGetControllerTip(out var point))
+            {
+                SetStatus("Quest не видит правый контроллер. Попробуй снова.");
+                return;
+            }
+            if (!_savedArenaOrigin.HasValue)
+            {
+                _savedArenaOrigin = point;
+                SetStatus("Покажи направление первой площадки.\nОтметь вторую точку хотя бы в 20 см от центра.\nRT: поставить арену · B: отменить");
+                return;
+            }
+
+            var origin = _savedArenaOrigin.Value;
+            var direction = Vector3.ProjectOnPlane(point - origin, Vector3.up);
+            if (direction.sqrMagnitude < 0.04f)
+            {
+                SetStatus("Вторая точка слишком близко. Отметь направление в 20 см или дальше.");
+                return;
+            }
+            var restored = new List<BattleLane>();
+            if (!LocalArenaStore.TryRestore(origin, direction.normalized, restored))
+            {
+                CancelSavedArenaPlacement("Не удалось прочитать сохранённую арену.");
+                return;
+            }
+            _placingSavedArena = false;
+            _savedArenaOrigin = null;
+            _lanes.AddRange(restored);
+            SetArenaSource(ArenaSource.Drawn);
+            OpenMenu(page: ArenaMenu);
+            RegenerateArena();
+        }
+
+        private void CancelSavedArenaPlacement(string message = null)
+        {
+            _placingSavedArena = false;
+            _savedArenaOrigin = null;
+            OpenMenu(message, QuestRoomMenu, Array.IndexOf(QuestRoomMenu, 35));
+        }
+
         private void SetRealityMode(bool mixedReality)
         {
             _mixedReality = mixedReality;
@@ -2499,34 +2967,92 @@ namespace RoomBattle
             ApplyEnvironmentMode();
         }
 
+        private void SetArenaSource(ArenaSource source)
+        {
+            ClearPreparedArena();
+            _cover.Clear();
+            _supplies.Clear();
+            _arenaSource = source;
+            foreach (var lane in _lanes)
+            {
+                if (!lane) continue;
+                lane.gameObject.SetActive(IsSelected(lane));
+                if (!IsSelected(lane)) lane.ShowManualGround(false);
+            }
+            ApplyEnvironmentMode();
+        }
+
         private void ApplyEnvironmentMode()
         {
             foreach (var lane in _lanes)
-                if (lane) lane.SetVirtualGround(!_mixedReality);
-            _roomCollision.SetVisible(!_mixedReality);
+                if (lane) lane.SetVirtualGround(!_mixedReality && IsSelected(lane));
+            _roomCollision.SetEnabled(_arenaSource != ArenaSource.Virtual && _arenaSource != ArenaSource.Side);
+            _roomCollision.SetVisible(!_mixedReality && _arenaSource == ArenaSource.Room);
+        }
+
+        private int _sideIndex, _builtSide;
+        private static readonly string[] SideNames = {
+            "Перевал", "Амфитеатр", "Две вершины", "Осколки", "Маяк",
+            "Спуск", "Виадукт", "Кратер", "Гребень", "Сады в небе"
+        };
+        // Цифра задаёт ярус, дефис оставляет просвет, буквы обозначают подвесные площадки.
+        private static readonly float[] SideWidths = { 4.6f,4.9f,4.8f,4.35f,4.5f,4.7f,5.1f,4.9f,4.65f,4.45f };
+        private float SideWidth(int level) => SideWidths[level] * (0.8f + 0.1f*_scaleIndex);
+
+        private void CreateSideArena()
+        {
+            if (_active) return;
+            if (_fighters.Count > 0) ResetMatch();
+            ClearPreparedArena();
+            for (var i = _lanes.Count - 1; i >= 0; i--)
+            {
+                var old = _lanes[i];
+                if (old && !old.SideView) continue;
+                if (old) { old.gameObject.SetActive(false); Destroy(old.gameObject); }
+                _lanes.RemoveAt(i);
+            }
+            _builtSide = _sideIndex;
+            var head = _rig ? _rig.centerEyeAnchor : Camera.main?.transform;
+            var view = head ? Vector3.ProjectOnPlane(head.forward, Vector3.up).normalized : Vector3.forward;
+            if (view.sqrMagnitude < 0.1f) view = Vector3.forward;
+            var axis = Vector3.Cross(Vector3.up, view);
+            // Один общий участок позволяет переходить между нижним и верхним маршрутами.
+            float span=SideWidth(_builtSide);
+            var origin=(head ? head.position : Vector3.up*1.6f)+view*(span*0.55f)-Vector3.up*0.74f;
+            var stage=BattleLane.Create(origin,axis,Vector3.up,span,"Side",0.18f,
+                isManual:true,procedural:true,thickness:0.105f);
+            stage.SideView=true;
+            _lanes.Add(stage);
+            SetArenaSource(ArenaSource.Side);
+            OpenMenu(page: ArenaMenu);
+            RegenerateArena();
         }
 
         private void CreateVirtualArena()
         {
-            if (_active || _fighters.Count > 0)
-            {
-                ShowMenu("Сначала заверши текущий бой.");
-                return;
-            }
-            // Preserve drawn/scanned surfaces; creating another arena must not erase them.
+            if (_active) { ShowMenu("Сначала заверши текущий бой."); return; }
+            if (_fighters.Count > 0) ResetMatch();
             ClearPreparedArena();
-            _lanes.RemoveAll(lane => !lane);
+            for (var i = _lanes.Count - 1; i >= 0; i--)
+            {
+                var lane = _lanes[i];
+                if (lane && SourceOf(lane) != ArenaSource.Virtual) continue;
+                if (lane) { lane.gameObject.SetActive(false); Destroy(lane.gameObject); }
+                _lanes.RemoveAt(i);
+            }
+
             var head = _rig ? _rig.centerEyeAnchor : Camera.main?.transform;
             var forward = head ? Vector3.ProjectOnPlane(head.forward, Vector3.up).normalized : Vector3.forward;
             if (forward.sqrMagnitude < 0.01f) forward = Vector3.forward;
-            var center = (head ? head.position : Vector3.up * 1.6f) + forward * 1.5f - Vector3.up * 0.75f;
-            if (!_virtualArena)
-            {
-                _virtualArena = BattleLane.Create(center, forward, Vector3.up, 1.4f, "VR", 2.2f, isManual: true);
-                _lanes.Add(_virtualArena);
-            }
+            var width = VirtualDimensions.x;
+            var length = VirtualDimensions.y;
+            var center = (head ? head.position : Vector3.up * 1.6f) +
+                forward * (0.65f + length * 0.5f) - Vector3.up * 1.05f;
+            _lanes.Add(BattleLane.Create(center, forward, Vector3.up, length, "VR Ground", width,
+                isManual: true, procedural: true));
+            SetArenaSource(ArenaSource.Virtual);
             SetRealityMode(false);
-            OpenMenu("Виртуальная арена готова. Можно начать бой.", ArenaMenu);
+            OpenMenu(page: ArenaMenu);
             RegenerateArena();
         }
 
@@ -2547,11 +3073,14 @@ namespace RoomBattle
         {
             if (!_status) return;
             var bounds = _statusRenderer.localBounds;
+            var fit = _menuOpen ? Mathf.Min(1f, 0.64f / Mathf.Max(0.01f,bounds.size.x + 0.15f),
+                0.42f / Mathf.Max(0.01f,bounds.size.y + 0.12f)) : _weaponPicker ? 0.88f : 1f;
+            _status.transform.localScale = Vector3.one * fit;
             var showLogo = _menuOpen && _menuPage == MainMenu && !_confirmMatchAction && _menuLogo.sprite;
             var logoSpace = showLogo ? 0.095f : 0f;
             var showGrid = _weaponPicker && !_menuOpen && !_sceneLoading && _active;
             if (_weaponGrid.gameObject.activeSelf != showGrid) _weaponGrid.gameObject.SetActive(showGrid);
-            var showButtons = _active && !_menuOpen && !_manualSetup && !_sceneLoading && !_weaponPicker && _fighterPickerSlot < 0;
+            var showButtons = _active && !_menuOpen && !_manualSetup && !_sceneLoading && !_weaponPicker;
             if (_battleButtons.gameObject.activeSelf != showButtons) _battleButtons.gameObject.SetActive(showButtons);
             var canOpenArmory = showButtons && _turnTeam == 0 && !_busy && !_active.IsJumping;
             if (_armoryButton.gameObject.activeSelf != canOpenArmory) _armoryButton.gameObject.SetActive(canOpenArmory);
@@ -2562,7 +3091,7 @@ namespace RoomBattle
             var iconColumn = _weaponPicker || showMenuIcon ? 0.085f : 0f;
             if (_statusBackdrop)
             {
-                var showBackdrop = _menuOpen || _manualSetup || _sceneLoading || _weaponPicker || _fighterPickerSlot >= 0;
+                var showBackdrop = _menuOpen || _manualSetup || _placingSavedArena || _sceneLoading || _weaponPicker;
                 _statusBackdrop.gameObject.SetActive(showBackdrop);
                 if (showBackdrop)
                 {
@@ -2575,9 +3104,10 @@ namespace RoomBattle
                 }
             }
             var showWeapon = _active && _turnTeam == 0 && !_menuOpen && !_sceneLoading && !_manualSetup && !_busy;
-            if (_trajectory) _trajectory.enabled = showWeapon && _showTrajectory && !_weaponPicker && _fighterPickerSlot < 0;
-            if (_blastPreview && (!showWeapon || !_showTrajectory || _weaponPicker || _fighterPickerSlot >= 0)) _blastPreview.enabled = false;
-            var showIcon = showMenuIcon || (showWeapon && _fighterPickerSlot < 0);
+            if (_trajectory) _trajectory.enabled = showWeapon && PreviewVisible && !_active.IsJumping &&
+                !_weaponPicker && _trajectory.positionCount > 1;
+            if (_blastPreview && (!showWeapon || !PreviewVisible || _active.IsJumping || _weaponPicker)) _blastPreview.enabled = false;
+            var showIcon = showMenuIcon || (showWeapon);
             var iconWeapon = _weaponPicker ? _pendingWeapon : _weapon;
             if (_weaponIcon.gameObject.activeSelf != showIcon) _weaponIcon.gameObject.SetActive(showIcon);
             if (showIcon)
@@ -2608,11 +3138,6 @@ namespace RoomBattle
         private void RefreshStatus()
         {
             if (!_active) return;
-            if (_active.IsWalking)
-            {
-                SetStatus($"Ход: {_active.DisplayName}  HP {_active.Health}   {Mathf.CeilToInt(_turnRemaining)} с", log: false);
-                return;
-            }
             var right = _rig && _rig.centerEyeAnchor ? _rig.centerEyeAnchor.right : Vector3.right;
             var forward = Vector3.Cross(right, Vector3.up).normalized;
             var lateral = Vector3.Dot(_wind, right);
@@ -2621,15 +3146,25 @@ namespace RoomBattle
                 ? (lateral > 0f ? "вправо" : "влево")
                 : (depth > 0f ? "вперёд" : "назад");
             var windLabel = _wind.magnitude < 0.05f ? "штиль" : $"{direction} {_wind.magnitude:0.0} м/с²";
-            var selectionHint = _canSelectFighter ? "\nПравый хват: сменить бойца до движения" : "";
             var profile = WeaponBalance.Get(_weapon);
             var power = Mathf.RoundToInt(Mathf.InverseLerp(profile.minSpeed, profile.maxSpeed, CurrentShotSpeed()) * 100f);
-            var controls = profile.placed
-                ? $"R-стик ↔: выбрать место · RT: поставить\nДо взрыва: {profile.fuse:0.#} с"
-                : profile.hitscan
-                    ? $"R-стик: прицел · RT: огонь\nУгол {_aimAngle:0}° · дальность {profile.range:0.##} м"
-                    : $"R-стик: прицел · держи RT, отпусти для выстрела\nЛевый хват + RT: быстрый выстрел\n{(_chargeStartedAt >= 0f ? "Заряд" : "Сила")} {power}% · угол {_aimAngle:0}° · ветер: {windLabel}";
-            SetStatus($"Ход: {_active.DisplayName}  HP {_active.Health}   {Mathf.CeilToInt(_turnRemaining)} с\nОружие: {WeaponWithAmmo()}\nL-стик: ход относительно взгляда · A: прыжок\n{controls}{selectionHint}", log: false);
+            Array.Clear(_alive, 0, _alive.Length);
+            foreach (var f in _fighters) if (f && f.Health > 0) _alive[f.Team]++;
+            var teamStatus = $"Синие {_alive[0]} · Красные {_alive[1]}";
+            for (var i = 2; i < teamCount; i++) teamStatus += $" · {Teams[i]} {_alive[i]}";
+            var left = Mathf.Max(0, Mathf.CeilToInt(matchSeconds - _elapsed));
+            var clock = _sudden ? "Внезапная смерть" : (left <= 30 ? "До внезапной смерти " : "") + Clock(left);
+            var info = _turnTeam != 0 ? "Бот выбирает действие" : WeaponWithAmmo() +
+                (profile.placed ? $" · {profile.fuse:0.#} с" : (_fineAim ? $" · {_aimAngle:0.0}°" : $" · {_aimAngle:0}°") + (profile.hitscan ? "" : $" · {power}%"));
+            if (_turnTeam == 0)
+            {
+                if (_aimBlocked) info += " · Препятствие";
+                else if (_chargeStartedAt >= 0f) info += " · Отпусти RT";
+                else if (_manualPower && !_pressToFire) info += " · RT выстрел · B заряд";
+                else if (_fineAim) info += " · Точно";
+            }
+            SetStatus($"{_active.DisplayName} · {Mathf.CeilToInt(_turnRemaining)} с   |   {clock}\n" +
+                $"{teamStatus}   |   Ветер {windLabel}\n{info}", false);
         }
 
         private void SetStatus(string value, bool log = true)

@@ -72,9 +72,12 @@ namespace RoomBattle
             return renderer;
         }
 
+        private static Camera _view;
+        internal static Camera View => _view ? _view : (_view = Camera.main);
+
         public static void FaceCamera(Transform target, Vector3 up)
         {
-            var camera = Camera.main;
+            var camera = View;
             if (!camera) return;
             var towardCamera = Vector3.ProjectOnPlane(camera.transform.position - target.position, up);
             if (towardCamera.sqrMagnitude > 0.001f) target.rotation = Quaternion.LookRotation(towardCamera.normalized, up);

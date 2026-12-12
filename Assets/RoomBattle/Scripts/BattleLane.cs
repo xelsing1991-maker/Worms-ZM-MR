@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace RoomBattle
@@ -8,16 +8,58 @@ namespace RoomBattle
         public Vector3 Tangent => transform.forward;
         public Vector3 Normal => transform.up;
         public float Length { get; private set; }
+        public float PlayableArea { get; private set; }
+        internal float AvailableArea { get; set; }
+        internal bool SideView { get; set; }
+        internal const float SideCeiling = 2.2f;
+        internal bool IsProcedural { get; private set; }
         internal bool IsManual { get; private set; }
         public float Width => _rightEdge - _leftEdge;
         private float _leftEdge, _rightEdge;
         private Vector2[] _contour;
         public float MinDistance { get; private set; }
         public float MaxDistance { get; private set; }
-        public float MinSide => Mathf.Min(0f, _leftEdge + BattleFighter.BodyRadius);
-        public float MaxSide => Mathf.Max(0f, _rightEdge - BattleFighter.BodyRadius);
+        public float MinSide => SideView ? 0f : Mathf.Min(0f, _leftEdge + BattleFighter.BodyRadius);
+        public float MaxSide => SideView ? 0f : Mathf.Max(0f, _rightEdge - BattleFighter.BodyRadius);
         public Vector3 SurfacePoint(float distance, float lateral, float height) =>
             Point(distance, height) + transform.right * lateral;
+        private static readonly RaycastHit[] GroundHits = new RaycastHit[32];
+
+        internal ArenaRelief Relief { get; set; }
+        internal Texture GroundTexture => _manualGround
+            ? _manualGround.GetComponent<MeshRenderer>().sharedMaterial.mainTexture : null;
+        internal void ClearRelief()
+        {
+            Relief?.Dispose();
+            Relief = null;
+        }
+
+        internal Vector3 GroundPoint(float distance, float lateral)
+        {
+            var point = SurfacePoint(distance, lateral, 0f);
+            if (SideView && Physics.Raycast(point+Normal*SideCeiling,-Normal,out var top,SideCeiling+0.001f,1<<10,
+                    QueryTriggerInteraction.Ignore)) return top.point;
+            if (Relief != null && Relief.TryTop(point, GroundHits, out var surface)) return surface;
+            var ray = new Ray(point + Normal * 0.04f, -Normal);
+            if (MeshSupport && MeshSupport.enabled)
+                return MeshSupport.Raycast(ray, out var meshHit, 0.08f) ? meshHit.point : point;
+            var count = Physics.RaycastNonAlloc(ray, GroundHits, 0.08f,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            var nearest = float.PositiveInfinity;
+            for (var i = 0; i < count; i++)
+            {
+                var hit = GroundHits[i];
+                if (!hit.collider || hit.distance >= nearest || Vector3.Dot(hit.normal, Normal) < 0.72f ||
+                    hit.collider.GetComponentInParent<BattleFighter>()) continue;
+                nearest = hit.distance;
+                point = hit.point;
+            }
+            return point;
+        }
+
+        internal Vector3 StandingPoint(float distance, float lateral = 0f) =>
+            GroundPoint(distance, lateral) + Normal * BattleFighter.StandingHeight;
+
         private GameObject _preview;
         private Mesh _previewMesh;
         private Mesh _supportMesh;
@@ -47,7 +89,7 @@ namespace RoomBattle
                 }
                 _manualGround.Initialize(this, Width, outline);
             }
-            if (visible && MeshSupport && !_virtualPatch)
+            if (visible && MeshSupport && !_manualGround && !_virtualPatch)
             {
                 var shader = Shader.Find("Sprites/Default");
                 if (shader)
@@ -70,8 +112,85 @@ namespace RoomBattle
             if (_manualGround) _manualGround.gameObject.SetActive((visible && IsManual) || _virtualGround);
         }
 
-        internal void ResetGroundDamage() => _manualGround?.ResetDamage();
-        internal void MarkGroundBlast(Vector3 point, float radius) => _manualGround?.MarkBlast(point, radius);
+        private Transform _body;
+        private readonly List<BoxCollider> _pieces = new();
+        private BoxCollider _original;
+
+        internal void ResetGroundDamage()
+        {
+            Relief?.Restore();
+            _manualGround?.ResetDamage();
+            if (!_original) return;
+            foreach (var piece in _pieces)
+                if (piece && piece != _original) { piece.gameObject.SetActive(false); Destroy(piece.gameObject); }
+            _pieces.Clear();
+            _original.enabled = true;
+            if (_body) _body.gameObject.SetActive(true);
+            _pieces.Add(_original);
+        }
+
+        internal void MarkGroundBlast(Vector3 point, float radius)
+        {
+            Relief?.Cut(point, radius);
+            if (!IsProcedural || !_original) return;
+            var center = transform.InverseTransformPoint(point);
+            var height = center.y * transform.localScale.y;
+            var cut = radius * 0.39f;
+            if (Mathf.Abs(height) >= cut) return;
+            cut = Mathf.Sqrt(cut * cut - height * height);
+            if (cut < 0.025f) return;
+            var dx = cut / Width;
+            var dz = cut / Length;
+            if (Mathf.Abs(center.x) > 0.5f + dx || Mathf.Abs(center.z) > 0.5f + dz) return;
+            for (var row = -1; row <= 1; row++)
+            {
+                var extent = row == 0 ? dx : dx * 0.68f;
+                var hole = Rect.MinMaxRect(center.x - extent, center.z + (2 * row - 1) * dz / 3f,
+                    center.x + extent, center.z + (2 * row + 1) * dz / 3f);
+                for (var i = _pieces.Count - 1; i >= 0; i--)
+                {
+                    var box = _pieces[i];
+                    var p = transform.InverseTransformPoint(box.transform.TransformPoint(box.center));
+                    var size = box == _original ? box.size : box.transform.localScale;
+                    var x0 = p.x - size.x * 0.5f;
+                    var x1 = p.x + size.x * 0.5f;
+                    var z0 = p.z - size.z * 0.5f;
+                    var z1 = p.z + size.z * 0.5f;
+                    if (x1 <= hole.xMin || x0 >= hole.xMax || z1 <= hole.yMin || z0 >= hole.yMax) continue;
+                    _pieces.RemoveAt(i);
+                    if (box == _original)
+                    {
+                        box.enabled = false;
+                        if (_body) _body.gameObject.SetActive(false);
+                    }
+                    else { box.gameObject.SetActive(false); Destroy(box.gameObject); }
+                    AddPiece(x0, x1, z0, hole.yMin);
+                    AddPiece(x0, x1, hole.yMax, z1);
+                    var bottom = Mathf.Max(z0, hole.yMin);
+                    var top = Mathf.Min(z1, hole.yMax);
+                    AddPiece(x0, hole.xMin, bottom, top);
+                    AddPiece(hole.xMax, x1, bottom, top);
+                }
+                _manualGround.Cut(hole);
+            }
+            _manualGround.FlushCuts();
+        }
+
+        private void AddPiece(float x0, float x1, float z0, float z1)
+        {
+            if ((x1 - x0) * Width < 0.001f || (z1 - z0) * Length < 0.001f) return;
+            var part = new GameObject("Ground segment");
+            part.transform.SetParent(transform, false);
+            var depth = _original.size.y;
+            part.transform.localPosition = new Vector3((x0 + x1) / 2f, -depth / 2f, (z0 + z1) / 2f);
+            part.transform.localScale = new Vector3(x1 - x0, depth, z1 - z0);
+            _pieces.Add(part.AddComponent<BoxCollider>());
+            if (!_body) return;
+            var side = Instantiate(_body, part.transform, false);
+            side.localPosition = Vector3.zero;
+            side.localScale = Vector3.one;
+            side.gameObject.SetActive(true);
+        }
 
         private Color PreviewColor(float opacity) => IsManual
             ? new Color(0.18f, 1f, 0.53f, opacity)
@@ -79,13 +198,30 @@ namespace RoomBattle
 
         public static BattleLane Create(Vector3 center, Vector3 tangent, Vector3 normal, float length,
             string label, float width = 0.025f, IReadOnlyList<Vector3> outline = null, bool isManual = false,
-            Vector3[] meshPatch = null)
+            Vector3[] meshPatch = null, bool procedural = false, float thickness = 0.008f)
         {
             var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
             go.name = $"BattleLane_{label}";
             var lane = go.AddComponent<BattleLane>();
             lane.IsManual = isManual;
+            lane.IsProcedural = procedural;
             lane.Length = Mathf.Max(0.08f, length);
+            lane.PlayableArea = Mathf.Max(0f, length * width);
+            if (outline != null && outline.Count >= 3)
+            {
+                var area = Vector3.zero;
+                for (var i = 0; i < outline.Count; i++)
+                    area += Vector3.Cross(outline[i] - center, outline[(i + 1) % outline.Count] - center);
+                lane.PlayableArea = Mathf.Abs(Vector3.Dot(area, normal.normalized)) * 0.5f;
+            }
+            else if (meshPatch != null)
+            {
+                lane.PlayableArea = 0f;
+                for (var i = 0; i + 2 < meshPatch.Length; i += 3)
+                    lane.PlayableArea += Vector3.Cross(meshPatch[i + 1] - meshPatch[i],
+                        meshPatch[i + 2] - meshPatch[i]).magnitude * 0.5f;
+            }
+            lane.AvailableArea = lane.PlayableArea;
             lane.MaxDistance = isManual ? lane.Length * 0.5f - BattleFighter.BodyRadius : lane.Length * 0.46f;
             lane.MinDistance = -lane.MaxDistance;
             lane._leftEdge = -width * 0.5f;
@@ -105,7 +241,16 @@ namespace RoomBattle
                 lane.CreateContourPreview(outline);
             else
                 lane.CreatePreview(width, lane.Length, isManual ? lane.Length : length + 0.10f);
-            if (isManual && !hasOutline) go.GetComponent<BoxCollider>().center = Vector3.down * 0.5f;
+            if (isManual && hasOutline) lane.CreateContourSupport(outline);
+            if (isManual && !hasOutline)
+            {
+                var box = go.GetComponent<BoxCollider>();
+                var depth = Mathf.Max(0.008f, thickness) / 0.008f;
+                box.center = Vector3.down * (depth * 0.5f);
+                box.size = new Vector3(1f, depth, 1f);
+                if (procedural) { lane._original = box; lane._pieces.Add(box); }
+                if (procedural && depth > 1f) lane.CreateTerraceSides(depth);
+            }
             if (isManual)
             {
                 var ground = new GameObject("Manual arena ground");
@@ -116,6 +261,64 @@ namespace RoomBattle
                 lane._manualGround.Initialize(lane, width, outline);
             }
             return lane;
+        }
+
+        private void CreateTerraceSides(float depth)
+        {
+            var side = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            _body = side.transform;
+            side.name = "Terrace body";
+            side.transform.SetParent(transform, false);
+            side.transform.localPosition = Vector3.down * (depth * 0.5f + 0.25f);
+            side.transform.localScale = new Vector3(1f, Mathf.Max(0.01f, depth - 0.5f), 1f);
+            var collider = side.GetComponent<Collider>();
+            collider.enabled = false;
+            Destroy(collider);
+            var tint = new MaterialPropertyBlock();
+            tint.SetColor("_Color", new Color(0.35f, 0.25f, 0.16f));
+            side.GetComponent<Renderer>().SetPropertyBlock(tint);
+        }
+
+        private void CreateContourSupport(IReadOnlyList<Vector3> outline)
+        {
+            var count = outline.Count;
+            var vertices = new Vector3[count * 2];
+            var polygon = new Vector2[count];
+            for (var i = 0; i < count; i++)
+            {
+                vertices[i] = transform.InverseTransformPoint(outline[i]);
+                vertices[i + count] = transform.InverseTransformPoint(outline[i] - Normal * 0.008f);
+                var delta = outline[i] - transform.position;
+                polygon[i] = new Vector2(Vector3.Dot(delta, transform.right), Vector3.Dot(delta, Tangent));
+            }
+            var faces = new global::Triangulator(polygon).Triangulate();
+            var triangles = new List<int>(faces.Length * 2 + count * 6);
+            for (var i = 0; i < faces.Length; i += 3)
+            {
+                var a = faces[i]; var b = faces[i + 1]; var c = faces[i + 2];
+                if (Vector3.Cross(vertices[b] - vertices[a], vertices[c] - vertices[a]).y < 0f) (b, c) = (c, b);
+                triangles.Add(a); triangles.Add(b); triangles.Add(c);
+                triangles.Add(a + count); triangles.Add(c + count); triangles.Add(b + count);
+            }
+            var area = 0f;
+            for (var i = 0; i < count; i++)
+            {
+                var j = (i + 1) % count;
+                area += polygon[i].x * polygon[j].y - polygon[j].x * polygon[i].y;
+            }
+            for (var i = 0; i < count; i++)
+            {
+                var a = i; var b = (i + 1) % count;
+                if (area > 0f) (a, b) = (b, a);
+                triangles.Add(a); triangles.Add(a + count); triangles.Add(b);
+                triangles.Add(b); triangles.Add(a + count); triangles.Add(b + count);
+            }
+            _supportMesh = new Mesh { name = "Manual contour collision", vertices = vertices };
+            _supportMesh.SetTriangles(triangles, 0);
+            _supportMesh.RecalculateBounds();
+            MeshSupport = gameObject.AddComponent<MeshCollider>();
+            MeshSupport.sharedMesh = _supportMesh;
+            GetComponent<BoxCollider>().enabled = false;
         }
 
         private void CreateMeshSurface(Vector3[] patch)
@@ -166,6 +369,15 @@ namespace RoomBattle
             MaxDistance = Mathf.Max(0f, maxDistance - BattleFighter.BodyRadius);
         }
 
+        internal Vector3[] CopyOutline()
+        {
+            if (_contour == null) return null;
+            var outline = new Vector3[_contour.Length];
+            for (var i = 0; i < outline.Length; i++)
+                outline[i] = SurfacePoint(_contour[i].y, _contour[i].x, 0f);
+            return outline;
+        }
+
         internal bool ContainsSurfacePoint(Vector3 point)
         {
             var displacement = point - transform.position;
@@ -196,7 +408,7 @@ namespace RoomBattle
                 var point = center + right * side + forward * along;
                 if (!ContainsSurfacePoint(point)) return false;
                 var ray = new Ray(point + normal * 0.02f, -normal);
-                var supported = MeshSupport ? MeshSupport.Raycast(ray, out var hit, 0.05f) :
+                var supported = MeshSupport && Relief == null ? MeshSupport.Raycast(ray, out var hit, 0.05f) :
                     Physics.Raycast(ray, out hit, 0.05f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
                 if (!supported ||
                     Vector3.Dot(hit.normal, normal) < 0.9f ||
@@ -295,6 +507,7 @@ namespace RoomBattle
 
         private void OnDestroy()
         {
+            ClearRelief();
             if (_virtualMaterial) Destroy(_virtualMaterial);
             if (_supportMesh) Destroy(_supportMesh);
             if (_previewMesh) Destroy(_previewMesh);

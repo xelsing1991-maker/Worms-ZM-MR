@@ -9,6 +9,14 @@ namespace RoomBattle
         private readonly List<GameObject> _parts = new();
         private readonly List<Mesh> _planeMeshes = new();
         private bool _visible;
+        private bool _enabled = true;
+
+        public void SetEnabled(bool enabled)
+        {
+            _enabled = enabled;
+            foreach (var part in _parts)
+                if (part) part.SetActive(enabled);
+        }
         private Material _virtualMaterial;
 
         public void SetVisible(bool visible)
@@ -17,7 +25,7 @@ namespace RoomBattle
             foreach (var part in _parts)
             {
                 if (!part) continue;
-                var renderer = part.GetComponentInChildren<MeshRenderer>();
+                var renderer = part.GetComponentInChildren<MeshRenderer>(true);
                 if (!renderer && visible)
                 {
                     var shader = Shader.Find("Sprites/Default");
@@ -72,7 +80,7 @@ namespace RoomBattle
             var hasPlayableAnchor = false;
             foreach (var anchor in room.Anchors)
             {
-                if (!RoomSurface.TryGet(anchor, out _, out _, out _)) continue;
+                if (!RoomSurface.TryGetTopSurface(anchor, out _)) continue;
                 hasPlayableAnchor = true;
                 break;
             }
@@ -94,6 +102,7 @@ namespace RoomBattle
                 {
                     Debug.Log($"ROOM_BATTLE_COLLISION: Scene Mesh ({_parts.Count})");
                     SetVisible(_visible);
+                    SetEnabled(_enabled);
                     return _parts.Count;
                 }
             }
@@ -124,6 +133,7 @@ namespace RoomBattle
             }
             Debug.Log($"ROOM_BATTLE_COLLISION: semantic anchors ({_parts.Count})");
             SetVisible(_visible);
+            SetEnabled(_enabled);
             return _parts.Count;
         }
 
