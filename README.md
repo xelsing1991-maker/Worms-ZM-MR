@@ -60,4 +60,17 @@
 
 Готовый APK появится в `Builds/RoomBattle-MR.apk`.
 
+### Параметры APK
+
+| Параметр | Значение |
+| --- | --- |
+| Пакет Android | `localmr.roombattle` |
+| Сборка | ARM64, IL2CPP, APK |
+| Android SDK | Минимальный API 32, целевой API 35 |
+| Зависимости XR | Meta XR Core, MRUK, Audio и Haptics 83.0.0, Meta OpenXR 2.2.0 |
+
+[RoomBattleBuild.cs](Assets/Editor/RoomBattleBuild.cs) создаёт входную сцену, если её ещё нет. По умолчанию используется SDK из настроек Unity. Для отдельного SDK задай `$env:ROOM_BATTLE_ANDROID_SDK_ROOT = "D:\Android\Sdk"` в том же окне PowerShell перед сборкой.
+
+Точные версии пакетов перечислены в [Packages/manifest.json](Packages/manifest.json). Для загрузки Meta Depth API из Git при первом открытии проекта потребуется доступ к исходному репозиторию.
+
 Проект использует компоненты Project Phanto от Meta. Условия исходного проекта и сторонних компонентов описаны в [LICENSE.txt](LICENSE.txt) и [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt).
