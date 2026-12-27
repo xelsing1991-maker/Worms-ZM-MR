@@ -1,0 +1,846 @@
+{
+  "assets": [
+    {
+      "id": "001_arrow",
+      "file": "Assets/CatsArmagedon/Characters/01_grove/001_arrow.png",
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "weapon_anchor_px": [
+        247,
+        155
+      ],
+      "weapon_id": "acorn",
+      "paw_file": "Assets/CatsArmagedon/Paws/001_arrow.tga"
+    },
+    {
+      "id": "002_safari",
+      "file": "Assets/CatsArmagedon/Characters/01_grove/002_safari.png",
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "weapon_anchor_px": [
+        257,
+        151
+      ],
+      "weapon_id": "acorn",
+      "paw_file": "Assets/CatsArmagedon/Paws/002_safari.tga"
+    },
+    {
+      "id": "003_shade",
+      "file": "Assets/CatsArmagedon/Characters/01_grove/003_shade.png",
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "weapon_anchor_px": [
+        256,
+        158
+      ],
+      "weapon_id": "acorn",
+      "paw_file": "Assets/CatsArmagedon/Paws/003_shade.tga"
+    },
+    {
+      "id": "004_snowdrop",
+      "file": "Assets/CatsArmagedon/Characters/01_grove/004_snowdrop.png",
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "weapon_anchor_px": [
+        246,
+        156
+      ],
+      "weapon_id": "acorn",
+      "paw_file": "Assets/CatsArmagedon/Paws/004_snowdrop.tga"
+    },
+    {
+      "id": "005_acorn_cap",
+      "file": "Assets/CatsArmagedon/Characters/01_grove/005_acorn_cap.png",
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "weapon_anchor_px": [
+        255,
+        157
+      ],
+      "weapon_id": "acorn",
+      "paw_file": "Assets/CatsArmagedon/Paws/005_acorn_cap.tga"
+    },
+    {
+      "id": "006_loop",
+      "file": "Assets/CatsArmagedon/Characters/02_sky/006_loop.png",
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "weapon_anchor_px": [
+        264,
+        142
+      ],
+      "weapon_id": "comet",
+      "paw_file": "Assets/CatsArmagedon/Paws/006_loop.tga"
+    },
+    {
+      "id": "007_ace",
+      "file": "Assets/CatsArmagedon/Characters/02_sky/007_ace.png",
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "weapon_anchor_px": [
+        261,
+        146
+      ],
+      "weapon_id": "comet",
+      "paw_file": "Assets/CatsArmagedon/Paws/007_ace.tga"
+    },
+    {
+      "id": "008_rally",
+      "file": "Assets/CatsArmagedon/Characters/02_sky/008_rally.png",
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "weapon_anchor_px": [
+        263,
+        142
+      ],
+      "weapon_id": "comet",
+      "paw_file": "Assets/CatsArmagedon/Paws/008_rally.tga"
+    },
+    {
+      "id": "009_roar",
+      "file": "Assets/CatsArmagedon/Characters/02_sky/009_roar.png",
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "weapon_anchor_px": [
+        254,
+        146
+      ],
+      "weapon_id": "comet",
+      "paw_file": "Assets/CatsArmagedon/Paws/009_roar.tga"
+    },
+    {
+      "id": "010_sling",
+      "file": "Assets/CatsArmagedon/Characters/02_sky/010_sling.png",
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "weapon_anchor_px": [
+        261,
+        147
+      ],
+      "weapon_id": "comet",
+      "paw_file": "Assets/CatsArmagedon/Paws/010_sling.tga"
+    },
+    {
+      "id": "011_reef",
+      "file": "Assets/CatsArmagedon/Characters/03_harbor/011_reef.png",
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "weapon_anchor_px": [
+        267,
+        135
+      ],
+      "weapon_id": "tide",
+      "paw_file": "Assets/CatsArmagedon/Paws/011_reef.tga"
+    },
+    {
+      "id": "012_foam",
+      "file": "Assets/CatsArmagedon/Characters/03_harbor/012_foam.png",
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "weapon_anchor_px": [
+        245,
+        141
+      ],
+      "weapon_id": "tide",
+      "paw_file": "Assets/CatsArmagedon/Paws/012_foam.tga"
+    },
+    {
+      "id": "013_patch",
+      "file": "Assets/CatsArmagedon/Characters/03_harbor/013_patch.png",
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "weapon_anchor_px": [
+        241,
+        147
+      ],
+      "weapon_id": "tide",
+      "paw_file": "Assets/CatsArmagedon/Paws/013_patch.tga"
+    },
+    {
+      "id": "014_admiral",
+      "file": "Assets/CatsArmagedon/Characters/03_harbor/014_admiral.png",
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "weapon_anchor_px": [
+        253,
+        136
+      ],
+      "weapon_id": "tide",
+      "paw_file": "Assets/CatsArmagedon/Paws/014_admiral.tga"
+    },
+    {
+      "id": "015_rag",
+      "file": "Assets/CatsArmagedon/Characters/03_harbor/015_rag.png",
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "weapon_anchor_px": [
+        259,
+        146
+      ],
+      "weapon_id": "tide",
+      "paw_file": "Assets/CatsArmagedon/Paws/015_rag.tga"
+    },
+    {
+      "id": "016_irbis",
+      "file": "Assets/CatsArmagedon/Characters/04_frost/016_irbis.png",
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "weapon_anchor_px": [
+        284,
+        152
+      ],
+      "weapon_id": "snow",
+      "paw_file": "Assets/CatsArmagedon/Paws/016_irbis.tga"
+    },
+    {
+      "id": "017_flurry",
+      "file": "Assets/CatsArmagedon/Characters/04_frost/017_flurry.png",
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "weapon_anchor_px": [
+        296,
+        153
+      ],
+      "weapon_id": "snow",
+      "paw_file": "Assets/CatsArmagedon/Paws/017_flurry.tga"
+    },
+    {
+      "id": "018_slalom",
+      "file": "Assets/CatsArmagedon/Characters/04_frost/018_slalom.png",
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "weapon_anchor_px": [
+        281,
+        152
+      ],
+      "weapon_id": "snow",
+      "paw_file": "Assets/CatsArmagedon/Paws/018_slalom.tga"
+    },
+    {
+      "id": "019_lamp",
+      "file": "Assets/CatsArmagedon/Characters/04_frost/019_lamp.png",
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "weapon_anchor_px": [
+        301,
+        150
+      ],
+      "weapon_id": "snow",
+      "paw_file": "Assets/CatsArmagedon/Paws/019_lamp.tga"
+    },
+    {
+      "id": "020_pompom",
+      "file": "Assets/CatsArmagedon/Characters/04_frost/020_pompom.png",
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "weapon_anchor_px": [
+        291,
+        147
+      ],
+      "weapon_id": "snow",
+      "paw_file": "Assets/CatsArmagedon/Paws/020_pompom.tga"
+    },
+    {
+      "id": "021_boss",
+      "file": "Assets/CatsArmagedon/Characters/05_works/021_boss.png",
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "weapon_anchor_px": [
+        233,
+        149
+      ],
+      "weapon_id": "rivet",
+      "paw_file": "Assets/CatsArmagedon/Paws/021_boss.tga"
+    },
+    {
+      "id": "022_spark",
+      "file": "Assets/CatsArmagedon/Characters/05_works/022_spark.png",
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "weapon_anchor_px": [
+        231,
+        144
+      ],
+      "weapon_id": "rivet",
+      "paw_file": "Assets/CatsArmagedon/Paws/022_spark.tga"
+    },
+    {
+      "id": "023_stripe",
+      "file": "Assets/CatsArmagedon/Characters/05_works/023_stripe.png",
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "weapon_anchor_px": [
+        229,
+        148
+      ],
+      "weapon_id": "rivet",
+      "paw_file": "Assets/CatsArmagedon/Paws/023_stripe.tga"
+    },
+    {
+      "id": "024_drill",
+      "file": "Assets/CatsArmagedon/Characters/05_works/024_drill.png",
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "weapon_anchor_px": [
+        234,
+        155
+      ],
+      "weapon_id": "rivet",
+      "paw_file": "Assets/CatsArmagedon/Paws/024_drill.tga"
+    },
+    {
+      "id": "025_nut",
+      "file": "Assets/CatsArmagedon/Characters/05_works/025_nut.png",
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "weapon_anchor_px": [
+        232,
+        155
+      ],
+      "weapon_id": "rivet",
+      "paw_file": "Assets/CatsArmagedon/Paws/025_nut.tga"
+    },
+    {
+      "id": "026_sector",
+      "file": "Assets/CatsArmagedon/Characters/06_neon/026_sector.png",
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "weapon_anchor_px": [
+        294,
+        138
+      ],
+      "weapon_id": "pulse",
+      "paw_file": "Assets/CatsArmagedon/Paws/026_sector.tga"
+    },
+    {
+      "id": "027_beat",
+      "file": "Assets/CatsArmagedon/Characters/06_neon/027_beat.png",
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "weapon_anchor_px": [
+        293,
+        138
+      ],
+      "weapon_id": "pulse",
+      "paw_file": "Assets/CatsArmagedon/Paws/027_beat.tga"
+    },
+    {
+      "id": "028_orbit",
+      "file": "Assets/CatsArmagedon/Characters/06_neon/028_orbit.png",
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "weapon_anchor_px": [
+        293,
+        136
+      ],
+      "weapon_id": "pulse",
+      "paw_file": "Assets/CatsArmagedon/Paws/028_orbit.tga"
+    },
+    {
+      "id": "029_glitch",
+      "file": "Assets/CatsArmagedon/Characters/06_neon/029_glitch.png",
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "weapon_anchor_px": [
+        277,
+        141
+      ],
+      "weapon_id": "pulse",
+      "paw_file": "Assets/CatsArmagedon/Paws/029_glitch.tga"
+    },
+    {
+      "id": "030_quartz",
+      "file": "Assets/CatsArmagedon/Characters/06_neon/030_quartz.png",
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "weapon_anchor_px": [
+        291,
+        145
+      ],
+      "weapon_id": "pulse",
+      "paw_file": "Assets/CatsArmagedon/Paws/030_quartz.tga"
+    },
+    {
+      "id": "031_cog",
+      "file": "Assets/CatsArmagedon/Characters/07_brass/031_cog.png",
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "weapon_anchor_px": [
+        235,
+        150
+      ],
+      "weapon_id": "steam",
+      "paw_file": "Assets/CatsArmagedon/Paws/031_cog.tga"
+    },
+    {
+      "id": "032_prism",
+      "file": "Assets/CatsArmagedon/Characters/07_brass/032_prism.png",
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "weapon_anchor_px": [
+        234,
+        151
+      ],
+      "weapon_id": "steam",
+      "paw_file": "Assets/CatsArmagedon/Paws/032_prism.tga"
+    },
+    {
+      "id": "033_lens",
+      "file": "Assets/CatsArmagedon/Characters/07_brass/033_lens.png",
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "weapon_anchor_px": [
+        245,
+        153
+      ],
+      "weapon_id": "steam",
+      "paw_file": "Assets/CatsArmagedon/Paws/033_lens.tga"
+    },
+    {
+      "id": "034_depth",
+      "file": "Assets/CatsArmagedon/Characters/07_brass/034_depth.png",
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "weapon_anchor_px": [
+        265,
+        149
+      ],
+      "weapon_id": "steam",
+      "paw_file": "Assets/CatsArmagedon/Paws/034_depth.tga"
+    },
+    {
+      "id": "035_loupe",
+      "file": "Assets/CatsArmagedon/Characters/07_brass/035_loupe.png",
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "weapon_anchor_px": [
+        244,
+        152
+      ],
+      "weapon_id": "steam",
+      "paw_file": "Assets/CatsArmagedon/Paws/035_loupe.tga"
+    },
+    {
+      "id": "036_chef",
+      "file": "Assets/CatsArmagedon/Characters/08_bakery/036_chef.png",
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "weapon_anchor_px": [
+        229,
+        126
+      ],
+      "weapon_id": "cherry",
+      "paw_file": "Assets/CatsArmagedon/Paws/036_chef.tga"
+    },
+    {
+      "id": "037_mint",
+      "file": "Assets/CatsArmagedon/Characters/08_bakery/037_mint.png",
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "weapon_anchor_px": [
+        239,
+        133
+      ],
+      "weapon_id": "cherry",
+      "paw_file": "Assets/CatsArmagedon/Paws/037_mint.tga"
+    },
+    {
+      "id": "038_rice",
+      "file": "Assets/CatsArmagedon/Characters/08_bakery/038_rice.png",
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "weapon_anchor_px": [
+        236,
+        142
+      ],
+      "weapon_id": "cherry",
+      "paw_file": "Assets/CatsArmagedon/Paws/038_rice.tga"
+    },
+    {
+      "id": "039_icing",
+      "file": "Assets/CatsArmagedon/Characters/08_bakery/039_icing.png",
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "weapon_anchor_px": [
+        241,
+        135
+      ],
+      "weapon_id": "cherry",
+      "paw_file": "Assets/CatsArmagedon/Paws/039_icing.tga"
+    },
+    {
+      "id": "040_cheddar",
+      "file": "Assets/CatsArmagedon/Characters/08_bakery/040_cheddar.png",
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "weapon_anchor_px": [
+        243,
+        134
+      ],
+      "weapon_id": "cherry",
+      "paw_file": "Assets/CatsArmagedon/Paws/040_cheddar.tga"
+    },
+    {
+      "id": "041_plume",
+      "file": "Assets/CatsArmagedon/Characters/09_legends/041_plume.png",
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "weapon_anchor_px": [
+        243,
+        149
+      ],
+      "weapon_id": "dragon",
+      "paw_file": "Assets/CatsArmagedon/Paws/041_plume.tga"
+    },
+    {
+      "id": "042_fjord",
+      "file": "Assets/CatsArmagedon/Characters/09_legends/042_fjord.png",
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "weapon_anchor_px": [
+        252,
+        148
+      ],
+      "weapon_id": "dragon",
+      "paw_file": "Assets/CatsArmagedon/Paws/042_fjord.tga"
+    },
+    {
+      "id": "043_eclipse",
+      "file": "Assets/CatsArmagedon/Characters/09_legends/043_eclipse.png",
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "weapon_anchor_px": [
+        255,
+        143
+      ],
+      "weapon_id": "dragon",
+      "paw_file": "Assets/CatsArmagedon/Paws/043_eclipse.tga"
+    },
+    {
+      "id": "044_crescent",
+      "file": "Assets/CatsArmagedon/Characters/09_legends/044_crescent.png",
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "weapon_anchor_px": [
+        253,
+        143
+      ],
+      "weapon_id": "dragon",
+      "paw_file": "Assets/CatsArmagedon/Paws/044_crescent.tga"
+    },
+    {
+      "id": "045_joker",
+      "file": "Assets/CatsArmagedon/Characters/09_legends/045_joker.png",
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "weapon_anchor_px": [
+        259,
+        140
+      ],
+      "weapon_id": "dragon",
+      "paw_file": "Assets/CatsArmagedon/Paws/045_joker.tga"
+    },
+    {
+      "id": "046_bounce",
+      "file": "Assets/CatsArmagedon/Characters/10_street/046_bounce.png",
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "weapon_anchor_px": [
+        261,
+        134
+      ],
+      "weapon_id": "paint",
+      "paw_file": "Assets/CatsArmagedon/Paws/046_bounce.tga"
+    },
+    {
+      "id": "047_skate",
+      "file": "Assets/CatsArmagedon/Characters/10_street/047_skate.png",
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "weapon_anchor_px": [
+        265,
+        137
+      ],
+      "weapon_id": "paint",
+      "paw_file": "Assets/CatsArmagedon/Paws/047_skate.tga"
+    },
+    {
+      "id": "048_glove",
+      "file": "Assets/CatsArmagedon/Characters/10_street/048_glove.png",
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "weapon_anchor_px": [
+        276,
+        139
+      ],
+      "weapon_id": "paint",
+      "paw_file": "Assets/CatsArmagedon/Paws/048_glove.tga"
+    },
+    {
+      "id": "049_flash",
+      "file": "Assets/CatsArmagedon/Characters/10_street/049_flash.png",
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "weapon_anchor_px": [
+        251,
+        147
+      ],
+      "weapon_id": "paint",
+      "paw_file": "Assets/CatsArmagedon/Paws/049_flash.tga"
+    },
+    {
+      "id": "050_lime",
+      "file": "Assets/CatsArmagedon/Characters/10_street/050_lime.png",
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "weapon_anchor_px": [
+        249,
+        141
+      ],
+      "weapon_id": "paint",
+      "paw_file": "Assets/CatsArmagedon/Paws/050_lime.tga"
+    }
+  ],
+  "weapons": [
+    {
+      "id": "acorn",
+      "file": "Assets/CatsArmagedon/Weapons/01_acorn.tga",
+      "pivot": [
+        0.1118421,
+        0.2065217
+      ],
+      "muzzle_px": [
+        301,
+        45
+      ],
+      "width": 304,
+      "height": 92
+    },
+    {
+      "id": "comet",
+      "file": "Assets/CatsArmagedon/Weapons/02_comet.tga",
+      "pivot": [
+        0.0756579,
+        0.1956522
+      ],
+      "muzzle_px": [
+        301,
+        46
+      ],
+      "width": 304,
+      "height": 92
+    },
+    {
+      "id": "tide",
+      "file": "Assets/CatsArmagedon/Weapons/03_tide.tga",
+      "pivot": [
+        0.0953947,
+        0.1666667
+      ],
+      "muzzle_px": [
+        301,
+        48
+      ],
+      "width": 304,
+      "height": 96
+    },
+    {
+      "id": "snow",
+      "file": "Assets/CatsArmagedon/Weapons/04_snow.tga",
+      "pivot": [
+        0.0822368,
+        0.1770833
+      ],
+      "muzzle_px": [
+        301,
+        45
+      ],
+      "width": 304,
+      "height": 96
+    },
+    {
+      "id": "rivet",
+      "file": "Assets/CatsArmagedon/Weapons/05_rivet.tga",
+      "pivot": [
+        0.0789474,
+        0.1931818
+      ],
+      "muzzle_px": [
+        301,
+        45
+      ],
+      "width": 304,
+      "height": 88
+    },
+    {
+      "id": "pulse",
+      "file": "Assets/CatsArmagedon/Weapons/06_pulse.tga",
+      "pivot": [
+        0.1085526,
+        0.1818182
+      ],
+      "muzzle_px": [
+        301,
+        44
+      ],
+      "width": 304,
+      "height": 88
+    },
+    {
+      "id": "steam",
+      "file": "Assets/CatsArmagedon/Weapons/07_steam.tga",
+      "pivot": [
+        0.0822368,
+        0.1979167
+      ],
+      "muzzle_px": [
+        301,
+        48
+      ],
+      "width": 304,
+      "height": 96
+    },
+    {
+      "id": "cherry",
+      "file": "Assets/CatsArmagedon/Weapons/08_cherry.tga",
+      "pivot": [
+        0.0921053,
+        0.1826923
+      ],
+      "muzzle_px": [
+        301,
+        45
+      ],
+      "width": 304,
+      "height": 104
+    },
+    {
+      "id": "dragon",
+      "file": "Assets/CatsArmagedon/Weapons/09_dragon.tga",
+      "pivot": [
+        0.1118421,
+        0.22
+      ],
+      "muzzle_px": [
+        301,
+        45
+      ],
+      "width": 304,
+      "height": 100
+    },
+    {
+      "id": "paint",
+      "file": "Assets/CatsArmagedon/Weapons/10_paint.tga",
+      "pivot": [
+        0.1118421,
+        0.22
+      ],
+      "muzzle_px": [
+        301,
+        45
+      ],
+      "width": 304,
+      "height": 100
+    }
+  ]
+}

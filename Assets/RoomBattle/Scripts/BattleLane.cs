@@ -12,6 +12,7 @@ namespace RoomBattle
         internal float AvailableArea { get; set; }
         internal bool SideView { get; set; }
         internal const float SideCeiling = 2.2f;
+        internal float SidePeak { get; set; }
         internal bool IsProcedural { get; private set; }
         internal bool IsManual { get; private set; }
         public float Width => _rightEdge - _leftEdge;
@@ -113,6 +114,7 @@ namespace RoomBattle
         }
 
         private Transform _body;
+        private Material _cliff;
         private readonly List<BoxCollider> _pieces = new();
         private BoxCollider _original;
 
@@ -142,21 +144,29 @@ namespace RoomBattle
             var dx = cut / Width;
             var dz = cut / Length;
             if (Mathf.Abs(center.x) > 0.5f + dx || Mathf.Abs(center.z) > 0.5f + dz) return;
-            for (var row = -1; row <= 1; row++)
+            // Если даже края кратера перекрывают всю ширину острова, нужен один разрез.
+            bool through = dx * 0.68f >= 0.5f + Mathf.Abs(center.x);
+            for (var row = through ? 0 : -1; row <= (through ? 0 : 1); row++)
             {
                 var extent = row == 0 ? dx : dx * 0.68f;
-                var hole = Rect.MinMaxRect(center.x - extent, center.z + (2 * row - 1) * dz / 3f,
-                    center.x + extent, center.z + (2 * row + 1) * dz / 3f);
+                var halfLength = through ? dz : dz / 3f;
+                var hole = Rect.MinMaxRect(center.x - extent, center.z + (2 * row - 1) * halfLength,
+                    center.x + extent, center.z + (2 * row + 1) * halfLength);
+                bool touched = false;
                 for (var i = _pieces.Count - 1; i >= 0; i--)
                 {
                     var box = _pieces[i];
-                    var p = transform.InverseTransformPoint(box.transform.TransformPoint(box.center));
+                    var p = box == _original ? box.center : box.transform.localPosition;
                     var size = box == _original ? box.size : box.transform.localScale;
                     var x0 = p.x - size.x * 0.5f;
                     var x1 = p.x + size.x * 0.5f;
                     var z0 = p.z - size.z * 0.5f;
                     var z1 = p.z + size.z * 0.5f;
-                    if (x1 <= hole.xMin || x0 >= hole.xMax || z1 <= hole.yMin || z0 >= hole.yMax) continue;
+                    // Соседние грани могут различаться на несколько единиц младшего разряда.
+                    const float seam = 0.000001f;
+                    if (x1 <= hole.xMin + seam || x0 >= hole.xMax - seam ||
+                        z1 <= hole.yMin + seam || z0 >= hole.yMax - seam) continue;
+                    touched = true;
                     _pieces.RemoveAt(i);
                     if (box == _original)
                     {
@@ -171,7 +181,7 @@ namespace RoomBattle
                     AddPiece(x0, hole.xMin, bottom, top);
                     AddPiece(hole.xMax, x1, bottom, top);
                 }
-                _manualGround.Cut(hole);
+                if (touched) _manualGround.Cut(hole);
             }
             _manualGround.FlushCuts();
         }
@@ -187,8 +197,8 @@ namespace RoomBattle
             _pieces.Add(part.AddComponent<BoxCollider>());
             if (!_body) return;
             var side = Instantiate(_body, part.transform, false);
-            side.localPosition = Vector3.zero;
-            side.localScale = Vector3.one;
+            side.localPosition = Vector3.down * (.25f/depth);
+            side.localScale = new Vector3(1f,Mathf.Max(.01f,depth-.5f)/depth,1f);
             side.gameObject.SetActive(true);
         }
 
@@ -263,6 +273,20 @@ namespace RoomBattle
             return lane;
         }
 
+        internal void TintIsland(int biome)
+        {
+            if (!_body || !_manualGround) return;
+            var (ground, rock) = biome switch {
+                1 => (new Color(.98f,.7f,.36f), new Color(.56f,.27f,.18f)),
+                2 => (new Color(.82f,.95f,1f), new Color(.18f,.45f,.68f)),
+                3 => (new Color(.54f,.36f,.51f), new Color(.22f,.16f,.31f)),
+                _ => (new Color(.53f,.78f,.28f), new Color(.36f,.22f,.17f))
+            };
+            _manualGround.TintIsland(ground);
+            _cliff.SetVector("_Rock",rock);
+            _cliff.SetVector("_Turf",ground);
+        }
+
         private void CreateTerraceSides(float depth)
         {
             var side = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -274,9 +298,11 @@ namespace RoomBattle
             var collider = side.GetComponent<Collider>();
             collider.enabled = false;
             Destroy(collider);
-            var tint = new MaterialPropertyBlock();
-            tint.SetColor("_Color", new Color(0.35f, 0.25f, 0.16f));
-            side.GetComponent<Renderer>().SetPropertyBlock(tint);
+            _cliff=new Material(Resources.Load<Shader>("Cliff"));
+            var renderer=side.GetComponent<Renderer>();
+            renderer.sharedMaterial=_cliff;
+            renderer.receiveShadows=false;
+            renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
         }
 
         private void CreateContourSupport(IReadOnlyList<Vector3> outline)
@@ -508,6 +534,7 @@ namespace RoomBattle
         private void OnDestroy()
         {
             ClearRelief();
+            if (_cliff) Destroy(_cliff);
             if (_virtualMaterial) Destroy(_virtualMaterial);
             if (_supportMesh) Destroy(_supportMesh);
             if (_previewMesh) Destroy(_previewMesh);

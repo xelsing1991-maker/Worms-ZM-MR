@@ -77,29 +77,147 @@ namespace RoomBattle
             return Contours[id]=boxes.ToArray();
         }
 
-        internal bool ComposeSide(List<BattleLane> lanes,int level,bool fallback)
+        internal bool ComposeSide(List<BattleLane> lanes,int level,bool fallback,bool raised=true,bool terraces=false,bool upper=false,bool skyline=false)
         {
             if (lanes.Count!=1) return false;
             var lane=lanes[0];
-            var theme=Districts[level];
-            var profile=Profiles[level];
+            bool islands = level >= IslandCatalog.FirstMap;
+            var theme = islands ? IslandCatalog.District(level-IslandCatalog.FirstMap,fallback) : Districts[level];
+            // Песчаные карты используют одну ширину проходов, но противоположные подходы.
+            var profile=Profiles[level==15 ? 1 : level%Profiles.Length];
             bool flip=!fallback && Random.value<0.5f;
+            if (level==15) flip=!flip;
             float peak=profile.Peak+(fallback ? 0f : Random.Range(-0.027f,0.027f));
             float foot=profile.Foot;
             float west=peak-foot*0.5f, east=peak+foot*0.5f;
             float ridge=Mathf.Max(east+0.205f,0.74f);
             float shoulder=Mathf.Min(0.89f,ridge+0.113f);
             float basin=ridge-0.108f;
-            float lift=fallback ? 0.73f : Random.Range(0.94f,1.08f);
-            int beam=level is 6 or 8 ? 10 : 11;
+            float lift=islands ? (fallback ? 0.68f : Random.Range(0.72f,0.87f)) : fallback ? 0.73f : Random.Range(0.94f,1.08f);
+            // Для резервных схем сохраняем прежний профиль склонов и порядок выборки.
+            raised &= !fallback;
+            if (raised) lift*=islands ? 1.44f : 1.30f;
+            int beam=islands ? theme[7] : level is 6 or 8 ? 10 : 11;
             int order=-20;
             float summit=0f;
+            if (islands && skyline && level>=IslandCatalog.FirstSky)
+            {
+                // Каждый пролёт доступен обычной дугой. Под навесами остаётся нижний путь.
+                // Стартовые точки, сцепление с поверхностью и качество проверяются как на земле.
+                int style=(level-IslandCatalog.FirstMap)%4;
+                lift=1f;
+                float scale=Mathf.Clamp(lane.Length/5.15f,.88f,1f);
+                float rise=Random.Range(.167f,.184f)*scale;
+                float crownHeight=.148f+rise*4f;
+                float w=style==1 ? .085f : .103f;
+                bool Shelf(int art,float u,float span,float height,float tilt=0f) =>
+                    Seat(art,u-span*.5f,u+span*.5f,.142f,tilt,tilt==0f,height);
+                // Три участка суши с двумя узкими разрывами и длинным прострелом низины.
+                if (!Shelf(theme[0],.156f,.312f,.154f) ||
+                    !Shelf(theme[2],.500f,.348f,.125f) ||
+                    !Shelf(theme[4],.844f,.312f,.154f)) return false;
+                for (int wing=0;wing<2;wing++)
+                {
+                    bool right=wing==1;
+                    float Along(float u)=>right ? 1f-u : u;
+                    float bias=right ? -.008f : .008f;
+                    if (!Shelf(theme[5+wing],Along(.127f+bias),.127f,.148f+rise) ||
+                        !Shelf(theme[1+wing],Along(.24f+bias),.088f,.148f+rise*2f,right ? -3f : 3f) ||
+                        !Shelf(theme[3+wing],Along(.328f+bias),.080f,.148f+rise*3f) ||
+                        !Shelf(theme[wing],Along(.429f+bias),w,crownHeight)) return false;
+                    if (style==2 && !right) continue;
+                    float start=.322f+bias;
+                    int count=style==3 ? 4 : right && style==0 ? 2 : 3;
+                    for (int i=0;i<count;i++)
+                    {
+                        float at=Along(start-i*.086f);
+                        bool crest=i+1==count;
+                        float width=crest ? style==1 ? .127f : .105f : .076f;
+                        if (!Shelf(theme[(i+wing+2)%7],at,width,crownHeight+(i+1)*rise,
+                            !crest && i==1 ? right ? 3f : -3f : 0f)) return false;
+                    }
+                }
+                if (style==2)
+                {
+                    // Полка над левой лестницей ведёт к консоли, которая прикрывает центр.
+                    if (!Shelf(theme[5],.328f,.077f,crownHeight+rise) ||
+                        !Shelf(theme[3],.237f,.086f,crownHeight+2f*rise) ||
+                        !Shelf(theme[0],.145f,.095f,crownHeight+3f*rise) ||
+                        !Shelf(theme[0],.345f,.081f,crownHeight+3f*rise) ||
+                        !Shelf(theme[4],.655f,.081f,crownHeight+3f*rise) ||
+                        !Shelf(beam,.50f,.225f,crownHeight+3f*rise)) return false;
+                }
+                lane.SidePeak=summit;
+                return summit>1f;
+            }
+            // Запасной маршрут. Два ступенчатых холма из тех же разрушаемых объектов.
+            // Каждая ступень ниже максимального подъёма, между гребнями есть проход.
+            if (terraces || skyline)
+            {
+                lift=1f;
+                int baseLeft=islands ? theme[5] : 0;
+                int baseRight=islands ? theme[6] : 5;
+                if (upper || skyline)
+                {
+                    if (!Seat(baseLeft,0f,.12f,.14f,1f) ||
+                        !Seat(theme[0],.12f,.458f,.285f,-3f) ||
+                        !Seat(theme[2],.458f,.556f,.155f,3f) ||
+                        !Seat(theme[4],.556f,.88f,.28f,4f) ||
+                        !Seat(baseRight,.88f,1f,.14f,-2f)) return false;
+                    Seat(theme[1],.154f,.426f,.147f,2f);
+                    Seat(theme[3],.593f,.842f,.139f,-4f);
+                    Seat(baseLeft,.191f,.391f,.145f,-3f);
+                    Seat(baseRight,.63f,.803f,.14f,3f);
+                    Seat(theme[2],.228f,.351f,.144f,0f,true);
+                    if (level%2==0) Seat(theme[1],.266f,.316f,.12f,0f,true);
+                    else Seat(theme[4],.666f,.758f,.142f,-2f);
+                    if (skyline)
+                    {
+                        // На обычных островах второй этаж поднимается от вершин существующих холмов.
+                        // Не меняем их нижние проходы и не дублируем схему небесных островов.
+                        float At(float u)
+                        {
+                            float x=(u-.5f)*lane.Length*(flip ? -1f : 1f);
+                            return Vector3.Dot(lane.GroundPoint(x,0)-lane.transform.position,lane.Normal);
+                        }
+                        float left=At(.294f),right=At(.71f);
+                        bool inner=level<14;
+                        float step=.171f;
+                        for (int j=0;j<3;j++)
+                        {
+                            float u=.294f+(inner ? .077f+.067f*j : -.092f-.078f*j);
+                            float v=.71f+(inner ? -.084f-.065f*j : .098f+.075f*j);
+                            float w=inner ? .031f : j==0 ? .034f : .039f;
+                            if (j==2 && inner)
+                            {
+                                Seat(theme[2],.466f,.534f,.141f,0f,true,Mathf.Min(left,right)+step*3);
+                                break;
+                            }
+                            Seat(theme[j],u-w,u+w,.137f,0f,true,left+step*(j+1));
+                            Seat(theme[4-j],v-w,v+w,.137f,0f,true,right+step*(j+1));
+                        }
+                    }
+                    lane.SidePeak=summit;
+                    return summit>(skyline ? 1f : .58f);
+                }
+                if (!Seat(baseLeft,0f,.16f,.14f,3f) ||
+                    !Seat(theme[0],.16f,.41f,.254f,-2f) ||
+                    !Seat(theme[2],.41f,.597f,.133f,2f) ||
+                    !Seat(theme[4],.597f,.85f,.25f,3f) ||
+                    !Seat(baseRight,.85f,1f,.14f,-3f)) return false;
+                Seat(theme[1],.198f,.378f,.135f,3f);
+                Seat(theme[3],.642f,.812f,.13f,-3f);
+                Seat(baseLeft,.239f,.339f,.127f,0f,true);
+                Seat(baseRight,.682f,.77f,.105f,0f,true);
+                lane.SidePeak=summit;
+                return summit>=.4f;
+            }
             // Нижний слой: две опоры разной ширины, открытая ложбина и пологие края.
-            if (!Seat(0,0f,west,0.24f,5f) ||
+            if (!Seat(islands ? theme[5] : 0,0f,west,0.24f,5f) ||
                 !Seat(theme[0],west,east,0.43f,-3f) ||
                 !Seat(theme[2],east,basin,0.21f,-6f) ||
                 !Seat(theme[4],basin,shoulder,0.33f,4f) ||
-                !Seat(5,shoulder,1f,0.19f,-4f)) return false;
+                !Seat(islands ? theme[6] : 5,shoulder,1f,0.19f,-4f)) return false;
 
             // Второй слой смещён относительно швов основания. По краям остаются уступы.
             float crown=peak+(fallback ? 0.013f : Random.Range(-0.025f,0.035f));
@@ -111,36 +229,49 @@ namespace RoomBattle
             Seat(beam,crown+foot*0.4f,Mathf.Min(basin+0.035f,east+0.10f),0.105f,-23f);
             if (!fallback)
             {
-                int cap=level switch { 4=>16, 6=>13, 7=>24, 8=>39, 9=>37, 3=>2, _=>17 };
-                Seat(cap,crown-0.062f,crown+0.084f,0.32f,-15f);
+                if (raised)
+                {
+                    // Низкие ступени под вершинами оставляют край для приземления.
+                    // Основание, спрайт и физический контур ставятся вместе.
+                    float step=.145f/lift;
+                    int shelf=islands ? theme[5] : 7;
+                    Seat(shelf,crown-foot*.28f,crown+foot*.29f,step,0f,flat:true);
+                    if (profile.Ridge>.60f)
+                        Seat(islands ? theme[5] : 17,ridge-.091f,ridge+.067f,step,0f,flat:true);
+                }
+                int cap=islands ? theme[8] : level switch { 4=>16, 6=>13, 7=>24, 8=>39, 9=>37, 3=>2, _=>17 };
+                if (islands) Seat(cap,crown-0.042f,crown+0.042f,0.35f,0f);
+                else Seat(cap,crown-0.062f,crown+0.084f,0.32f,-15f);
                 if (profile.Ridge>0.75f) Seat(beam,ridge-0.08f,ridge+0.055f,0.14f,13f);
             }
-            return summit>=(fallback ? 0.45f : 0.73f);
+            lane.SidePeak=summit;
+            return summit>=(fallback ? 0.45f : islands ? 0.56f : 0.73f);
 
             // Опускаем каждый предмет целиком, до первого касания любой части его контура.
             // Наклон одинаков у рисунка, опор и фрагментов после разрушения.
-            bool Seat(int id,float start,float end,float targetHeight,float tilt)
+            bool Seat(int id,float start,float end,float targetHeight,float tilt,bool flat=false,float shelfTop=0f)
             {
                 start=Mathf.Max(0f,start);
                 end=Mathf.Min(1f,end);
                 float span=(end-start)*lane.Length;
                 if (span<0.12f) return false;
-                var entry=ArenaObjectCatalog.Entries[id];
+                var entry=IslandCatalog.Get(id);
                 var sprite=entry.Sprite;
                 if (!sprite) return false;
-                float angle=fallback ? tilt*0.45f : tilt+Random.Range(-3f,3f);
+                float angle=flat ? 0f : fallback ? tilt*0.45f : tilt+Random.Range(-3f,3f);
                 float cos=Mathf.Cos(angle*Mathf.Deg2Rad);
                 float sin=Mathf.Abs(Mathf.Sin(angle*Mathf.Deg2Rad));
                 float aspect=sprite.bounds.size.y/sprite.bounds.size.x;
                 float height=Mathf.Min(targetHeight*lift,span*aspect/(cos+aspect*sin));
                 float width=(span-height*sin-0.004f)/cos;
-                if (width<0.095f) return false;
+                if (islands && id>1075) width=Mathf.Min(width,height/aspect);
+                if (width<(islands ? 0.065f : 0.095f)) return false;
                 var rotation=Quaternion.LookRotation(flip ? lane.transform.right : -lane.transform.right,lane.Normal)
                     *Quaternion.Euler(0f,0f,angle);
                 float x=((start+end)*0.5f-0.5f)*lane.Length*(flip ? -1f : 1f);
                 var center=lane.SurfacePoint(x,0f,0f);
                 var size=new Vector3(width,height,0.142f);
-                var contour=Contour(id);
+                var contour=islands ? entry.Collision : Contour(id);
                 float y=float.NegativeInfinity;
                 const float above=BattleLane.SideCeiling+0.6f;
                 foreach (var rect in contour)
@@ -152,10 +283,29 @@ namespace RoomBattle
                         rotation,above+0.6f,1<<10,QueryTriggerInteraction.Ignore))
                         y=Mathf.Max(y,above-hit.distance);
                 }
-                float top=y+(height*cos+width*sin)*0.5f;
-                if (top>Mathf.Min(BattleLane.SideCeiling-0.08f,1.55f)) return false;
+                float halfSpan=(height*cos+width*sin)*.5f;
+                if (shelfTop>0f) y=Mathf.Max(y,shelfTop-halfSpan);
+                float top=y+halfSpan;
+                if (top>(raised ? BattleLane.SideCeiling-.25f : 1.55f)) return false;
                 var part=AddObject(lane,entry,sprite,size,center+lane.Normal*(y+0.0005f),rotation,contour);
                 part.GetComponentInChildren<SpriteRenderer>().sortingOrder=order++;
+                // Контур площадки ступенчатый. Закрываем просвет под зданием опорами
+                // за склоном, не расширяя коллизию для пуль и прохода бойцов.
+                if (id is >=1091 and <=1105)
+                {
+                    bool stone=id is 1093 or 1096 or 1098;
+                    var deck=IslandCatalog.Get(stone ? 1064 : 1062).Sprite;
+                    if (deck)
+                    {
+                        var baseArt=new GameObject("Основание").AddComponent<SpriteRenderer>();
+                        baseArt.sprite=deck;
+                        baseArt.sortingOrder=-25;
+                        baseArt.transform.SetParent(part.transform,false);
+                        float h=Mathf.Min(.10f,width*.38f)/height;
+                        baseArt.transform.localScale=new Vector3(1.04f/deck.bounds.size.x,h/deck.bounds.size.y,1f);
+                        baseArt.transform.localPosition=Vector3.down*(.5f+.34f*h);
+                    }
+                }
                 if (width>=0.48f) Landmarks++;
                 summit=Mathf.Max(summit,top);
                 Physics.SyncTransforms();

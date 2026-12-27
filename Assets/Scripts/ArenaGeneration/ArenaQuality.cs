@@ -8,7 +8,6 @@ namespace RoomBattle
     {
         private const int Mask = Physics.DefaultRaycastLayers;
         private const QueryTriggerInteraction Ignore = QueryTriggerInteraction.Ignore;
-        private const float Reach = BattleFighter.JumpReach;
         private const float Radius = BattleFighter.BodyRadius;
         private static readonly Vector3 Half = Vector3.up * (BattleFighter.StandingHeight - Radius);
 
@@ -158,7 +157,9 @@ namespace RoomBattle
             var queue=new Queue<int>();
             for (int i=0;i<n;i++) { connected[i]=true; owners[i]=1<<(i%teams); queue.Enqueue(i); }
             int reached=0;
-            float span=Mathf.Max(Reach,pitch*1.48f);
+            float reach=sideView ? BattleFighter.SideJumpReach : BattleFighter.JumpReach;
+            float jumpRise=sideView ? BattleFighter.SideJumpRise : .18f;
+            float span=Mathf.Max(reach,pitch*1.48f);
             while (queue.Count>0)
             {
                 int from=queue.Dequeue();
@@ -171,7 +172,7 @@ namespace RoomBattle
                     float dist=d.x*d.x+d.z*d.z;
                     if (dist>span*span) continue;
                     if (!(Mathf.Abs(d.y)<=Mathf.Max(0.06f,(sideView ? 0.78f : 0.38f)*Mathf.Sqrt(dist)) && Passage(a,b,false)) &&
-                        !(dist<=Reach*Reach && d.y<=0.18f && d.y>=-0.29f && Passage(a,b,true))) continue;
+                        !(dist<=reach*reach && d.y<=jumpRise && d.y>=-(sideView ? BattleFighter.MaxJumpDrop : .29f) && Passage(a,b,true))) continue;
                     var direction = frame*d;
                     int sector = Mathf.Abs(direction.x)>Mathf.Abs(direction.z) ?
                         (direction.x>0 ? 1 : 2) : (direction.z>0 ? 4 : 8);

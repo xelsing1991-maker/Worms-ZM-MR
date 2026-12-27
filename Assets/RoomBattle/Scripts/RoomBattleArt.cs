@@ -27,18 +27,13 @@ namespace RoomBattle
                 return sprite;
             }
             if (icon == Icon.Grenade) return Get(Icon.Explosion);
-            var texture = Resources.Load<Texture2D>("RoomBattleAtlas");
-            if (!texture) return null;
-            var cellWidth = texture.width / 3f;
-            var cellHeight = texture.height / 2f;
-            var index = (int)icon;
-            var column = index % 3;
-            var rowFromTop = index / 3;
-            var rect = new Rect(column * cellWidth, (1 - rowFromTop) * cellHeight, cellWidth, cellHeight);
-            sprite = Sprite.Create(texture, rect, new Vector2(0.5f, 0.5f), 512f, 0, SpriteMeshType.FullRect);
-            sprite.name = icon.ToString();
-            Cache[icon] = sprite;
-            return sprite;
+            return icon switch
+            {
+                Icon.BlueSoldier => CatCatalog.Image(0),
+                Icon.RedSoldier => CatCatalog.Image(5),
+                Icon.Launcher => GetPackSprite("weapons/bazooka"),
+                _ => null
+            };
         }
 
         public static Sprite GetPackSprite(string path) => GetResourceSprite("RoomWormsSprites/" + path);

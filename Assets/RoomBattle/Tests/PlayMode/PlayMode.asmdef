@@ -1,0 +1,12 @@
+{
+  "name": "RoomMR.PlayMode",
+  "references": ["Unity.InputSystem"],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "includePlatforms": [],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ]
+}

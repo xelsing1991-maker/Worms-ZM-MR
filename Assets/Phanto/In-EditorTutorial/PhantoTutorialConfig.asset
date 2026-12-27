@@ -15,7 +15,7 @@ MonoBehaviour:
   m_navHeaderImage: {fileID: 0}
   <Name>k__BackingField: Phanto
   m_bannerConfig:
-    ImagePathOrURL: ./Media/PhantoTitle.png
+    ImagePathOrURL: Assets/Phanto/Icons/phantoLandscape.png
     Title: 
     Description: 
     Height: 192

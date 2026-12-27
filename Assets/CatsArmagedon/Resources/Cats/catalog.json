@@ -1,0 +1,2024 @@
+{
+  "title": "CATS ARMAGEDON",
+  "version": "1.0",
+  "category_count": 10,
+  "count": 50,
+  "sprite_format": "PNG RGBA 8-bit",
+  "pixels_per_unit": 256,
+  "default_facing": "right",
+  "conventions_ru": {
+    "file": "Относительно корня распакованного архива. Переносите в проект Unity всю папку Assets/CatsArmagedon.",
+    "coordinates": "Пиксельные координаты отсчитываются от нижнего левого края спрайта. Ось X направлена вправо, Y вверх. Pivot задан в долях ширины и высоты.",
+    "character": "Статичный спрайт 512 × 512. Отдельная точка опоры между ступнями [256, 48]. Поворот влево выполняется отражением всей визуальной группы по оси X.",
+    "weapon_anchor_px": "Точка хвата на PNG. Совмещается с pivot оружия и центром спрайта передней лапы. Лапа отрисовывается поверх оружия и остаётся неподвижной при его вращении.",
+    "muzzle_px": "Выход снаряда в пикселях спрайта оружия при нулевом угле. Ось выстрела идёт вправо вдоль ствола.",
+    "layers": "Сначала тело PNG, затем оружие TGA, затем лапа TGA. Все слои прозрачные и имеют одинаковый масштаб. Лапы и оружие можно скрыть вместе.",
+    "gameplay": "Роли, реплики и любимое оружие описывают персонажей. Правила боя, характеристики, звук и физику задаёт игра."
+  },
+  "categories": [
+    {
+      "id": "grove",
+      "name_ru": "Лесной патруль",
+      "description_ru": "Разведчики лугов и каньонов. Их легко узнать по зелёным капюшонам, походным шляпам и шарфам.",
+      "color": "#b8e769",
+      "folder": "Assets/CatsArmagedon/Characters/01_grove",
+      "count": 5,
+      "weapon_id": "acorn"
+    },
+    {
+      "id": "sky",
+      "name_ru": "Красные крылья",
+      "description_ru": "Лётчики, гонщики и парашютисты. Алые куртки и лётные очки выделяются на фоне льда и травы.",
+      "color": "#ff7461",
+      "folder": "Assets/CatsArmagedon/Characters/02_sky",
+      "count": 5,
+      "weapon_id": "comet"
+    },
+    {
+      "id": "harbor",
+      "name_ru": "Солёные усы",
+      "description_ru": "Команда портовых авантюристов. Морские фуражки, бирюзовые косынки и тельняшки.",
+      "color": "#48d5c6",
+      "folder": "Assets/CatsArmagedon/Characters/03_harbor",
+      "count": 5,
+      "weapon_id": "tide"
+    },
+    {
+      "id": "frost",
+      "name_ru": "Полярная смена",
+      "description_ru": "Исследователи ледников в пуховиках, тёплых шапках и горнолыжных очках.",
+      "color": "#7cdcfb",
+      "folder": "Assets/CatsArmagedon/Characters/04_frost",
+      "count": 5,
+      "weapon_id": "snow"
+    },
+    {
+      "id": "works",
+      "name_ru": "Гайки и лапы",
+      "description_ru": "Бригада строителей и механиков. Фирменные цвета — сигнальный жёлтый и графитовый.",
+      "color": "#ffcc39",
+      "folder": "Assets/CatsArmagedon/Characters/05_works",
+      "count": 5,
+      "weapon_id": "rivet"
+    },
+    {
+      "id": "neon",
+      "name_ru": "Неоновая сеть",
+      "description_ru": "Космическая смена связи. Фиолетовые куртки, яркие визоры и светящиеся вставки.",
+      "color": "#ba93ff",
+      "folder": "Assets/CatsArmagedon/Characters/06_neon",
+      "count": 5,
+      "weapon_id": "pulse"
+    },
+    {
+      "id": "brass",
+      "name_ru": "Медный цех",
+      "description_ru": "Изобретатели и исследователи в кожаных фартуках с латунными механизмами и оптикой.",
+      "color": "#f2a765",
+      "folder": "Assets/CatsArmagedon/Characters/07_brass",
+      "count": 5,
+      "weapon_id": "steam"
+    },
+    {
+      "id": "bakery",
+      "name_ru": "Дикий буфет",
+      "description_ru": "Повара и кондитеры в белых кителях, ярких фартуках и съедобных на вид головных уборах.",
+      "color": "#ff91b3",
+      "folder": "Assets/CatsArmagedon/Characters/08_bakery",
+      "count": 5,
+      "weapon_id": "cherry"
+    },
+    {
+      "id": "legends",
+      "name_ru": "Орден хвоста",
+      "description_ru": "Турнирная команда в доспехах, алых плащах и сказочных головных уборах.",
+      "color": "#fd806e",
+      "folder": "Assets/CatsArmagedon/Characters/09_legends",
+      "count": 5,
+      "weapon_id": "dragon"
+    },
+    {
+      "id": "street",
+      "name_ru": "Уличная лига",
+      "description_ru": "Дворовая команда спортсменов. Яркие повязки, спортивные куртки, кеды и дерзкие причёски.",
+      "color": "#caf54a",
+      "folder": "Assets/CatsArmagedon/Characters/10_street",
+      "count": 5,
+      "weapon_id": "paint"
+    }
+  ],
+  "weapons": [
+    {
+      "id": "acorn",
+      "name_ru": "Жёлудь",
+      "description_ru": "Бамбуковая пушка с обмоткой из лозы.",
+      "file": "Assets/CatsArmagedon/Weapons/01_acorn.tga",
+      "width": 304,
+      "height": 92,
+      "format": "TGA BGRA 32-bit",
+      "pivot": [
+        0.1118421,
+        0.2065217
+      ],
+      "grip_px": [
+        34,
+        19
+      ],
+      "muzzle_px": [
+        301,
+        45
+      ]
+    },
+    {
+      "id": "comet",
+      "name_ru": "Комета",
+      "description_ru": "Ракетный бластер с красным оперением.",
+      "file": "Assets/CatsArmagedon/Weapons/02_comet.tga",
+      "width": 304,
+      "height": 92,
+      "format": "TGA BGRA 32-bit",
+      "pivot": [
+        0.0756579,
+        0.1956522
+      ],
+      "grip_px": [
+        23,
+        18
+      ],
+      "muzzle_px": [
+        301,
+        46
+      ]
+    },
+    {
+      "id": "tide",
+      "name_ru": "Девятый вал",
+      "description_ru": "Палубная пушка с якорем и латунным раструбом.",
+      "file": "Assets/CatsArmagedon/Weapons/03_tide.tga",
+      "width": 304,
+      "height": 96,
+      "format": "TGA BGRA 32-bit",
+      "pivot": [
+        0.0953947,
+        0.1666667
+      ],
+      "grip_px": [
+        29,
+        16
+      ],
+      "muzzle_px": [
+        301,
+        48
+      ]
+    },
+    {
+      "id": "snow",
+      "name_ru": "Снежкомёт",
+      "description_ru": "Ледяной ствол под снежной шапкой.",
+      "file": "Assets/CatsArmagedon/Weapons/04_snow.tga",
+      "width": 304,
+      "height": 96,
+      "format": "TGA BGRA 32-bit",
+      "pivot": [
+        0.0822368,
+        0.1770833
+      ],
+      "grip_px": [
+        25,
+        17
+      ],
+      "muzzle_px": [
+        301,
+        45
+      ]
+    },
+    {
+      "id": "rivet",
+      "name_ru": "Заклёпка",
+      "description_ru": "Строительный бластер в жёлтом корпусе.",
+      "file": "Assets/CatsArmagedon/Weapons/05_rivet.tga",
+      "width": 304,
+      "height": 88,
+      "format": "TGA BGRA 32-bit",
+      "pivot": [
+        0.0789474,
+        0.1931818
+      ],
+      "grip_px": [
+        24,
+        17
+      ],
+      "muzzle_px": [
+        301,
+        45
+      ]
+    },
+    {
+      "id": "pulse",
+      "name_ru": "Импульс",
+      "description_ru": "Фиолетовый излучатель с голубыми катушками.",
+      "file": "Assets/CatsArmagedon/Weapons/06_pulse.tga",
+      "width": 304,
+      "height": 88,
+      "format": "TGA BGRA 32-bit",
+      "pivot": [
+        0.1085526,
+        0.1818182
+      ],
+      "grip_px": [
+        33,
+        16
+      ],
+      "muzzle_px": [
+        301,
+        44
+      ]
+    },
+    {
+      "id": "steam",
+      "name_ru": "Самовар",
+      "description_ru": "Медная пневмопушка с манометром.",
+      "file": "Assets/CatsArmagedon/Weapons/07_steam.tga",
+      "width": 304,
+      "height": 96,
+      "format": "TGA BGRA 32-bit",
+      "pivot": [
+        0.0822368,
+        0.1979167
+      ],
+      "grip_px": [
+        25,
+        19
+      ],
+      "muzzle_px": [
+        301,
+        48
+      ]
+    },
+    {
+      "id": "cherry",
+      "name_ru": "Вишенка",
+      "description_ru": "Кондитерская пушка в розовой глазури.",
+      "file": "Assets/CatsArmagedon/Weapons/08_cherry.tga",
+      "width": 304,
+      "height": 104,
+      "format": "TGA BGRA 32-bit",
+      "pivot": [
+        0.0921053,
+        0.1826923
+      ],
+      "grip_px": [
+        28,
+        19
+      ],
+      "muzzle_px": [
+        301,
+        45
+      ]
+    },
+    {
+      "id": "dragon",
+      "name_ru": "Дракон",
+      "description_ru": "Золотая драконья пасть с огненным гребнем.",
+      "file": "Assets/CatsArmagedon/Weapons/09_dragon.tga",
+      "width": 304,
+      "height": 100,
+      "format": "TGA BGRA 32-bit",
+      "pivot": [
+        0.1118421,
+        0.22
+      ],
+      "grip_px": [
+        34,
+        22
+      ],
+      "muzzle_px": [
+        301,
+        45
+      ]
+    },
+    {
+      "id": "paint",
+      "name_ru": "Клякса",
+      "description_ru": "Зелёный краскомёт с розовым бачком.",
+      "file": "Assets/CatsArmagedon/Weapons/10_paint.tga",
+      "width": 304,
+      "height": 100,
+      "format": "TGA BGRA 32-bit",
+      "pivot": [
+        0.1118421,
+        0.22
+      ],
+      "grip_px": [
+        34,
+        22
+      ],
+      "muzzle_px": [
+        301,
+        45
+      ]
+    }
+  ],
+  "assets": [
+    {
+      "number": 1,
+      "id": "001_arrow",
+      "category": "grove",
+      "name_ru": "Стрелка",
+      "role_ru": "Следопыт",
+      "description_ru": "Рыжий полосатик с пером на шляпе. Первым находит обходной путь над пещерой.",
+      "line_ru": "Дальше по следу!",
+      "file": "Assets/CatsArmagedon/Characters/01_grove/001_arrow.png",
+      "width": 512,
+      "height": 512,
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "ground_anchor_px": [
+        256,
+        48
+      ],
+      "weapon_anchor_px": [
+        247,
+        155
+      ],
+      "weapon_id": "acorn",
+      "paw_file": "Assets/CatsArmagedon/Paws/001_arrow.tga",
+      "paw_size_px": [
+        96,
+        96
+      ],
+      "paw_pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "number": 2,
+      "id": "002_safari",
+      "category": "grove",
+      "name_ru": "Сафари",
+      "role_ru": "Картограф",
+      "description_ru": "Пятнистая кошка в пробковом шлеме и походных очках. На её карте отмечен каждый камень.",
+      "line_ru": "Здесь был мост.",
+      "file": "Assets/CatsArmagedon/Characters/01_grove/002_safari.png",
+      "width": 512,
+      "height": 512,
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "ground_anchor_px": [
+        256,
+        48
+      ],
+      "weapon_anchor_px": [
+        257,
+        151
+      ],
+      "weapon_id": "acorn",
+      "paw_file": "Assets/CatsArmagedon/Paws/002_safari.tga",
+      "paw_size_px": [
+        96,
+        96
+      ],
+      "paw_pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "number": 3,
+      "id": "003_shade",
+      "category": "grove",
+      "name_ru": "Сумрак",
+      "role_ru": "Дозорный",
+      "description_ru": "Чёрный кот в тёмно-зелёном плаще. Любит дожидаться противника под земляными арками.",
+      "line_ru": "Вижу движение.",
+      "file": "Assets/CatsArmagedon/Characters/01_grove/003_shade.png",
+      "width": 512,
+      "height": 512,
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "ground_anchor_px": [
+        256,
+        48
+      ],
+      "weapon_anchor_px": [
+        256,
+        158
+      ],
+      "weapon_id": "acorn",
+      "paw_file": "Assets/CatsArmagedon/Paws/003_shade.tga",
+      "paw_size_px": [
+        96,
+        96
+      ],
+      "paw_pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "number": 4,
+      "id": "004_snowdrop",
+      "category": "grove",
+      "name_ru": "Белка",
+      "role_ru": "Командир",
+      "description_ru": "Белая пушистая кошка в берете со звездой. С высоты замечает даже кончик чужого хвоста.",
+      "line_ru": "Хвосты пригнуть!",
+      "file": "Assets/CatsArmagedon/Characters/01_grove/004_snowdrop.png",
+      "width": 512,
+      "height": 512,
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "ground_anchor_px": [
+        256,
+        48
+      ],
+      "weapon_anchor_px": [
+        246,
+        156
+      ],
+      "weapon_id": "acorn",
+      "paw_file": "Assets/CatsArmagedon/Paws/004_snowdrop.tga",
+      "paw_size_px": [
+        96,
+        96
+      ],
+      "paw_pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "number": 5,
+      "id": "005_acorn_cap",
+      "category": "grove",
+      "name_ru": "Орешек",
+      "role_ru": "Проводник",
+      "description_ru": "Сиамский кот в шапке с дубовым листом и клетчатом шарфе. Прячет запас желудей у старого пня.",
+      "line_ru": "Запас есть!",
+      "file": "Assets/CatsArmagedon/Characters/01_grove/005_acorn_cap.png",
+      "width": 512,
+      "height": 512,
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "ground_anchor_px": [
+        256,
+        48
+      ],
+      "weapon_anchor_px": [
+        255,
+        157
+      ],
+      "weapon_id": "acorn",
+      "paw_file": "Assets/CatsArmagedon/Paws/005_acorn_cap.tga",
+      "paw_size_px": [
+        96,
+        96
+      ],
+      "paw_pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "number": 6,
+      "id": "006_loop",
+      "category": "sky",
+      "name_ru": "Петля",
+      "role_ru": "Пилот",
+      "description_ru": "Белый кот в кожаном шлеме с красным шарфом. Считает удачным любой полёт с мягкой посадкой.",
+      "line_ru": "Захожу на круг!",
+      "file": "Assets/CatsArmagedon/Characters/02_sky/006_loop.png",
+      "width": 512,
+      "height": 512,
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "ground_anchor_px": [
+        256,
+        48
+      ],
+      "weapon_anchor_px": [
+        264,
+        142
+      ],
+      "weapon_id": "comet",
+      "paw_file": "Assets/CatsArmagedon/Paws/006_loop.tga",
+      "paw_size_px": [
+        96,
+        96
+      ],
+      "paw_pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "number": 7,
+      "id": "007_ace",
+      "category": "sky",
+      "name_ru": "Туз",
+      "role_ru": "Капитан",
+      "description_ru": "Двухцветный кот в красной фуражке. Подмигивает команде перед самым сложным выстрелом.",
+      "line_ru": "Одним глазом!",
+      "file": "Assets/CatsArmagedon/Characters/02_sky/007_ace.png",
+      "width": 512,
+      "height": 512,
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "ground_anchor_px": [
+        256,
+        48
+      ],
+      "weapon_anchor_px": [
+        261,
+        146
+      ],
+      "weapon_id": "comet",
+      "paw_file": "Assets/CatsArmagedon/Paws/007_ace.tga",
+      "paw_size_px": [
+        96,
+        96
+      ],
+      "paw_pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "number": 8,
+      "id": "008_rally",
+      "category": "sky",
+      "name_ru": "Ралли",
+      "role_ru": "Гонщица",
+      "description_ru": "Рыжая кошка в полосатом шлеме и куртке в клетку. Обожает узкие мостики над пропастью.",
+      "line_ru": "Финиш за холмом!",
+      "file": "Assets/CatsArmagedon/Characters/02_sky/008_rally.png",
+      "width": 512,
+      "height": 512,
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "ground_anchor_px": [
+        256,
+        48
+      ],
+      "weapon_anchor_px": [
+        263,
+        142
+      ],
+      "weapon_id": "comet",
+      "paw_file": "Assets/CatsArmagedon/Paws/008_rally.tga",
+      "paw_size_px": [
+        96,
+        96
+      ],
+      "paw_pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "number": 9,
+      "id": "009_roar",
+      "category": "sky",
+      "name_ru": "Рёв",
+      "role_ru": "Радист",
+      "description_ru": "Серый кот с красным ирокезом и огромными наушниками. Даже в наушниках слышит щелчок таймера.",
+      "line_ru": "Громче, я в эфире!",
+      "file": "Assets/CatsArmagedon/Characters/02_sky/009_roar.png",
+      "width": 512,
+      "height": 512,
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "ground_anchor_px": [
+        256,
+        48
+      ],
+      "weapon_anchor_px": [
+        254,
+        146
+      ],
+      "weapon_id": "comet",
+      "paw_file": "Assets/CatsArmagedon/Paws/009_roar.tga",
+      "paw_size_px": [
+        96,
+        96
+      ],
+      "paw_pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "number": 10,
+      "id": "010_sling",
+      "category": "sky",
+      "name_ru": "Стропа",
+      "role_ru": "Парашютистка",
+      "description_ru": "Трёхцветная кошка в лётных очках и подвесной системе. Всегда выбирает самый высокий остров.",
+      "line_ru": "Проверка строп!",
+      "file": "Assets/CatsArmagedon/Characters/02_sky/010_sling.png",
+      "width": 512,
+      "height": 512,
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "ground_anchor_px": [
+        256,
+        48
+      ],
+      "weapon_anchor_px": [
+        261,
+        147
+      ],
+      "weapon_id": "comet",
+      "paw_file": "Assets/CatsArmagedon/Paws/010_sling.tga",
+      "paw_size_px": [
+        96,
+        96
+      ],
+      "paw_pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "number": 11,
+      "id": "011_reef",
+      "category": "harbor",
+      "name_ru": "Риф",
+      "role_ru": "Капитан",
+      "description_ru": "Полосатый капитан с бирюзовым пером на треуголке. Помнит, где затонул его первый корабль.",
+      "line_ru": "Право руля!",
+      "file": "Assets/CatsArmagedon/Characters/03_harbor/011_reef.png",
+      "width": 512,
+      "height": 512,
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "ground_anchor_px": [
+        256,
+        48
+      ],
+      "weapon_anchor_px": [
+        267,
+        135
+      ],
+      "weapon_id": "tide",
+      "paw_file": "Assets/CatsArmagedon/Paws/011_reef.tga",
+      "paw_size_px": [
+        96,
+        96
+      ],
+      "paw_pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "number": 12,
+      "id": "012_foam",
+      "category": "harbor",
+      "name_ru": "Пенка",
+      "role_ru": "Матрос",
+      "description_ru": "Белая кошка в матроске и полосатой тельняшке. Смеётся, когда волны заливают нижний ярус.",
+      "line_ru": "За бортом весело!",
+      "file": "Assets/CatsArmagedon/Characters/03_harbor/012_foam.png",
+      "width": 512,
+      "height": 512,
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "ground_anchor_px": [
+        256,
+        48
+      ],
+      "weapon_anchor_px": [
+        245,
+        141
+      ],
+      "weapon_id": "tide",
+      "paw_file": "Assets/CatsArmagedon/Paws/012_foam.tga",
+      "paw_size_px": [
+        96,
+        96
+      ],
+      "paw_pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "number": 13,
+      "id": "013_patch",
+      "category": "harbor",
+      "name_ru": "Пиастр",
+      "role_ru": "Корсар",
+      "description_ru": "Рыжий кот с бирюзовой косынкой и повязкой на глазу. Один раз обменял сундук на целый остров.",
+      "line_ru": "Сдачу оставь себе!",
+      "file": "Assets/CatsArmagedon/Characters/03_harbor/013_patch.png",
+      "width": 512,
+      "height": 512,
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "ground_anchor_px": [
+        256,
+        48
+      ],
+      "weapon_anchor_px": [
+        241,
+        147
+      ],
+      "weapon_id": "tide",
+      "paw_file": "Assets/CatsArmagedon/Paws/013_patch.tga",
+      "paw_size_px": [
+        96,
+        96
+      ],
+      "paw_pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "number": 14,
+      "id": "014_admiral",
+      "category": "harbor",
+      "name_ru": "Боцман",
+      "role_ru": "Штурман",
+      "description_ru": "Кремовый кот с пышными усами в синей фуражке. Определяет ветер по кончикам усов.",
+      "line_ru": "Ветер в усы!",
+      "file": "Assets/CatsArmagedon/Characters/03_harbor/014_admiral.png",
+      "width": 512,
+      "height": 512,
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "ground_anchor_px": [
+        256,
+        48
+      ],
+      "weapon_anchor_px": [
+        253,
+        136
+      ],
+      "weapon_id": "tide",
+      "paw_file": "Assets/CatsArmagedon/Paws/014_admiral.tga",
+      "paw_size_px": [
+        96,
+        96
+      ],
+      "paw_pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "number": 15,
+      "id": "015_rag",
+      "category": "harbor",
+      "name_ru": "Лоскут",
+      "role_ru": "Юнга",
+      "description_ru": "Чёрно-белый кот в рваной бандане с золотой серьгой. Проникает на палубу через любую пробоину.",
+      "line_ru": "А вот и я!",
+      "file": "Assets/CatsArmagedon/Characters/03_harbor/015_rag.png",
+      "width": 512,
+      "height": 512,
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "ground_anchor_px": [
+        256,
+        48
+      ],
+      "weapon_anchor_px": [
+        259,
+        146
+      ],
+      "weapon_id": "tide",
+      "paw_file": "Assets/CatsArmagedon/Paws/015_rag.tga",
+      "paw_size_px": [
+        96,
+        96
+      ],
+      "paw_pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "number": 16,
+      "id": "016_irbis",
+      "category": "frost",
+      "name_ru": "Ирбис",
+      "role_ru": "Альпинист",
+      "description_ru": "Пятнистый кот с жёлтыми очками на меховом капюшоне. На ледяном карнизе чувствует себя как дома.",
+      "line_ru": "Когти на лёд!",
+      "file": "Assets/CatsArmagedon/Characters/04_frost/016_irbis.png",
+      "width": 512,
+      "height": 512,
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "ground_anchor_px": [
+        256,
+        48
+      ],
+      "weapon_anchor_px": [
+        284,
+        152
+      ],
+      "weapon_id": "snow",
+      "paw_file": "Assets/CatsArmagedon/Paws/016_irbis.tga",
+      "paw_size_px": [
+        96,
+        96
+      ],
+      "paw_pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "number": 17,
+      "id": "017_flurry",
+      "category": "frost",
+      "name_ru": "Пурга",
+      "role_ru": "Проводница",
+      "description_ru": "Песочная кошка в синей ушанке. Любит скатываться по сугробам наперегонки со снежками.",
+      "line_ru": "С горки быстрее!",
+      "file": "Assets/CatsArmagedon/Characters/04_frost/017_flurry.png",
+      "width": 512,
+      "height": 512,
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "ground_anchor_px": [
+        256,
+        48
+      ],
+      "weapon_anchor_px": [
+        296,
+        153
+      ],
+      "weapon_id": "snow",
+      "paw_file": "Assets/CatsArmagedon/Paws/017_flurry.tga",
+      "paw_size_px": [
+        96,
+        96
+      ],
+      "paw_pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "number": 18,
+      "id": "018_slalom",
+      "category": "frost",
+      "name_ru": "Слалом",
+      "role_ru": "Лыжник",
+      "description_ru": "Чёрно-белый кот в голубых очках и куртке с высоким воротником. Ищет самый крутой склон.",
+      "line_ru": "Лыжню!",
+      "file": "Assets/CatsArmagedon/Characters/04_frost/018_slalom.png",
+      "width": 512,
+      "height": 512,
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "ground_anchor_px": [
+        256,
+        48
+      ],
+      "weapon_anchor_px": [
+        281,
+        152
+      ],
+      "weapon_id": "snow",
+      "paw_file": "Assets/CatsArmagedon/Paws/018_slalom.tga",
+      "paw_size_px": [
+        96,
+        96
+      ],
+      "paw_pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "number": 19,
+      "id": "019_lamp",
+      "category": "frost",
+      "name_ru": "Лучик",
+      "role_ru": "Спелеолог",
+      "description_ru": "Кот с тёмной мордочкой и налобным фонарём. Нашёл проход под самым толстым ледником.",
+      "line_ru": "Включаю свет!",
+      "file": "Assets/CatsArmagedon/Characters/04_frost/019_lamp.png",
+      "width": 512,
+      "height": 512,
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "ground_anchor_px": [
+        256,
+        48
+      ],
+      "weapon_anchor_px": [
+        301,
+        150
+      ],
+      "weapon_id": "snow",
+      "paw_file": "Assets/CatsArmagedon/Paws/019_lamp.tga",
+      "paw_size_px": [
+        96,
+        96
+      ],
+      "paw_pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "number": 20,
+      "id": "020_pompom",
+      "category": "frost",
+      "name_ru": "Помпон",
+      "role_ru": "Метеоролог",
+      "description_ru": "Пушистый серый кот в полосатой шапке и шарфе. Предсказывает снегопад по движению хвоста.",
+      "line_ru": "Будет снежно!",
+      "file": "Assets/CatsArmagedon/Characters/04_frost/020_pompom.png",
+      "width": 512,
+      "height": 512,
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "ground_anchor_px": [
+        256,
+        48
+      ],
+      "weapon_anchor_px": [
+        291,
+        147
+      ],
+      "weapon_id": "snow",
+      "paw_file": "Assets/CatsArmagedon/Paws/020_pompom.tga",
+      "paw_size_px": [
+        96,
+        96
+      ],
+      "paw_pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "number": 21,
+      "id": "021_boss",
+      "category": "works",
+      "name_ru": "Прораб",
+      "role_ru": "Бригадир",
+      "description_ru": "Серый полосатик в жёлтой каске. Уверен, что хорошая площадка начинается с ровного основания.",
+      "line_ru": "Площадку принял!",
+      "file": "Assets/CatsArmagedon/Characters/05_works/021_boss.png",
+      "width": 512,
+      "height": 512,
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "ground_anchor_px": [
+        256,
+        48
+      ],
+      "weapon_anchor_px": [
+        233,
+        149
+      ],
+      "weapon_id": "rivet",
+      "paw_file": "Assets/CatsArmagedon/Paws/021_boss.tga",
+      "paw_size_px": [
+        96,
+        96
+      ],
+      "paw_pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "number": 22,
+      "id": "022_spark",
+      "category": "works",
+      "name_ru": "Искра",
+      "role_ru": "Сварщица",
+      "description_ru": "Светлая кошка в комбинезоне с поднятой маской. Легко узнаёт свой мост по швам.",
+      "line_ru": "Глаза прикрой!",
+      "file": "Assets/CatsArmagedon/Characters/05_works/022_spark.png",
+      "width": 512,
+      "height": 512,
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "ground_anchor_px": [
+        256,
+        48
+      ],
+      "weapon_anchor_px": [
+        231,
+        144
+      ],
+      "weapon_id": "rivet",
+      "paw_file": "Assets/CatsArmagedon/Paws/022_spark.tga",
+      "paw_size_px": [
+        96,
+        96
+      ],
+      "paw_pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "number": 23,
+      "id": "023_stripe",
+      "category": "works",
+      "name_ru": "Полоса",
+      "role_ru": "Монтажник",
+      "description_ru": "Угольный кот в полосатой бандане и жёлтых подтяжках. Проходит по балкам без страховки.",
+      "line_ru": "Держи равновесие!",
+      "file": "Assets/CatsArmagedon/Characters/05_works/023_stripe.png",
+      "width": 512,
+      "height": 512,
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "ground_anchor_px": [
+        256,
+        48
+      ],
+      "weapon_anchor_px": [
+        229,
+        148
+      ],
+      "weapon_id": "rivet",
+      "paw_file": "Assets/CatsArmagedon/Paws/023_stripe.tga",
+      "paw_size_px": [
+        96,
+        96
+      ],
+      "paw_pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "number": 24,
+      "id": "024_drill",
+      "category": "works",
+      "name_ru": "Бур",
+      "role_ru": "Шахтёр",
+      "description_ru": "Рыжий кот с белыми усами и фонарём на каске. По звуку отличает базальт от песчаника.",
+      "line_ru": "Слышу пустоту.",
+      "file": "Assets/CatsArmagedon/Characters/05_works/024_drill.png",
+      "width": 512,
+      "height": 512,
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "ground_anchor_px": [
+        256,
+        48
+      ],
+      "weapon_anchor_px": [
+        234,
+        155
+      ],
+      "weapon_id": "rivet",
+      "paw_file": "Assets/CatsArmagedon/Paws/024_drill.tga",
+      "paw_size_px": [
+        96,
+        96
+      ],
+      "paw_pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "number": 25,
+      "id": "025_nut",
+      "category": "works",
+      "name_ru": "Гайка",
+      "role_ru": "Механик",
+      "description_ru": "Трёхцветная кошка в жёлтых наушниках и рабочем комбинезоне. Любит разбирать чужие изобретения.",
+      "line_ru": "Один винтик остался.",
+      "file": "Assets/CatsArmagedon/Characters/05_works/025_nut.png",
+      "width": 512,
+      "height": 512,
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "ground_anchor_px": [
+        256,
+        48
+      ],
+      "weapon_anchor_px": [
+        232,
+        155
+      ],
+      "weapon_id": "rivet",
+      "paw_file": "Assets/CatsArmagedon/Paws/025_nut.tga",
+      "paw_size_px": [
+        96,
+        96
+      ],
+      "paw_pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "number": 26,
+      "id": "026_sector",
+      "category": "neon",
+      "name_ru": "Сектор",
+      "role_ru": "Оператор",
+      "description_ru": "Чёрный кот с антенной и фиолетовым визором. Следит сразу за двумя краями карты.",
+      "line_ru": "Цель на экране.",
+      "file": "Assets/CatsArmagedon/Characters/06_neon/026_sector.png",
+      "width": 512,
+      "height": 512,
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "ground_anchor_px": [
+        256,
+        48
+      ],
+      "weapon_anchor_px": [
+        294,
+        138
+      ],
+      "weapon_id": "pulse",
+      "paw_file": "Assets/CatsArmagedon/Paws/026_sector.tga",
+      "paw_size_px": [
+        96,
+        96
+      ],
+      "paw_pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "number": 27,
+      "id": "027_beat",
+      "category": "neon",
+      "name_ru": "Бит",
+      "role_ru": "Звукорежиссёр",
+      "description_ru": "Белая кошка с розовой чёлкой и большими наушниками. Отсчитывает ходы в ритме барабанов.",
+      "line_ru": "Раз, два, пуск!",
+      "file": "Assets/CatsArmagedon/Characters/06_neon/027_beat.png",
+      "width": 512,
+      "height": 512,
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "ground_anchor_px": [
+        256,
+        48
+      ],
+      "weapon_anchor_px": [
+        293,
+        138
+      ],
+      "weapon_id": "pulse",
+      "paw_file": "Assets/CatsArmagedon/Paws/027_beat.tga",
+      "paw_size_px": [
+        96,
+        96
+      ],
+      "paw_pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "number": 28,
+      "id": "028_orbit",
+      "category": "neon",
+      "name_ru": "Орбита",
+      "role_ru": "Космонавт",
+      "description_ru": "Серый кот в бело-фиолетовом скафандре. Старательно привыкает к земному притяжению.",
+      "line_ru": "Опять гравитация!",
+      "file": "Assets/CatsArmagedon/Characters/06_neon/028_orbit.png",
+      "width": 512,
+      "height": 512,
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "ground_anchor_px": [
+        256,
+        48
+      ],
+      "weapon_anchor_px": [
+        293,
+        136
+      ],
+      "weapon_id": "pulse",
+      "paw_file": "Assets/CatsArmagedon/Paws/028_orbit.tga",
+      "paw_size_px": [
+        96,
+        96
+      ],
+      "paw_pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "number": 29,
+      "id": "029_glitch",
+      "category": "neon",
+      "name_ru": "Глитч",
+      "role_ru": "Связистка",
+      "description_ru": "Чёрно-белая кошка с сиреневой чёлкой и высоким воротником. Любит посылать соперникам загадочные сигналы.",
+      "line_ru": "Связь пропала. Шучу!",
+      "file": "Assets/CatsArmagedon/Characters/06_neon/029_glitch.png",
+      "width": 512,
+      "height": 512,
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "ground_anchor_px": [
+        256,
+        48
+      ],
+      "weapon_anchor_px": [
+        277,
+        141
+      ],
+      "weapon_id": "pulse",
+      "paw_file": "Assets/CatsArmagedon/Paws/029_glitch.tga",
+      "paw_size_px": [
+        96,
+        96
+      ],
+      "paw_pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "number": 30,
+      "id": "030_quartz",
+      "category": "neon",
+      "name_ru": "Кварц",
+      "role_ru": "Навигатор",
+      "description_ru": "Рыжий кот с голубым кристаллом на обруче. Запоминает траектории по бликам в небе.",
+      "line_ru": "Курс рассчитан!",
+      "file": "Assets/CatsArmagedon/Characters/06_neon/030_quartz.png",
+      "width": 512,
+      "height": 512,
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "ground_anchor_px": [
+        256,
+        48
+      ],
+      "weapon_anchor_px": [
+        291,
+        145
+      ],
+      "weapon_id": "pulse",
+      "paw_file": "Assets/CatsArmagedon/Paws/030_quartz.tga",
+      "paw_size_px": [
+        96,
+        96
+      ],
+      "paw_pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "number": 31,
+      "id": "031_cog",
+      "category": "brass",
+      "name_ru": "Шестерёнка",
+      "role_ru": "Часовщик",
+      "description_ru": "Пушистый кремовый кот в цилиндре с шестерёнкой и очками. Сверяет таймер с карманными часами.",
+      "line_ru": "Тик-так, пора!",
+      "file": "Assets/CatsArmagedon/Characters/07_brass/031_cog.png",
+      "width": 512,
+      "height": 512,
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "ground_anchor_px": [
+        256,
+        48
+      ],
+      "weapon_anchor_px": [
+        235,
+        150
+      ],
+      "weapon_id": "steam",
+      "paw_file": "Assets/CatsArmagedon/Paws/031_cog.tga",
+      "paw_size_px": [
+        96,
+        96
+      ],
+      "paw_pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "number": 32,
+      "id": "032_prism",
+      "category": "brass",
+      "name_ru": "Призма",
+      "role_ru": "Профессор",
+      "description_ru": "Рыжий учёный в круглых бирюзовых очках и белом халате. Ведёт отдельный журнал случайных попаданий.",
+      "line_ru": "Запишем результат!",
+      "file": "Assets/CatsArmagedon/Characters/07_brass/032_prism.png",
+      "width": 512,
+      "height": 512,
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "ground_anchor_px": [
+        256,
+        48
+      ],
+      "weapon_anchor_px": [
+        234,
+        151
+      ],
+      "weapon_id": "steam",
+      "paw_file": "Assets/CatsArmagedon/Paws/032_prism.tga",
+      "paw_size_px": [
+        96,
+        96
+      ],
+      "paw_pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "number": 33,
+      "id": "033_lens",
+      "category": "brass",
+      "name_ru": "Монокль",
+      "role_ru": "Оптик",
+      "description_ru": "Шоколадный кот с механической линзой у глаза. Любит самые дальние цели.",
+      "line_ru": "Резкость навёл.",
+      "file": "Assets/CatsArmagedon/Characters/07_brass/033_lens.png",
+      "width": 512,
+      "height": 512,
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "ground_anchor_px": [
+        256,
+        48
+      ],
+      "weapon_anchor_px": [
+        245,
+        153
+      ],
+      "weapon_id": "steam",
+      "paw_file": "Assets/CatsArmagedon/Paws/033_lens.tga",
+      "paw_size_px": [
+        96,
+        96
+      ],
+      "paw_pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "number": 34,
+      "id": "034_depth",
+      "category": "brass",
+      "name_ru": "Латунь",
+      "role_ru": "Водолаз",
+      "description_ru": "Тёмный кот в медном водолазном шлеме. Надёжнее всего чувствует себя рядом с причалом.",
+      "line_ru": "Глубину знаю!",
+      "file": "Assets/CatsArmagedon/Characters/07_brass/034_depth.png",
+      "width": 512,
+      "height": 512,
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "ground_anchor_px": [
+        256,
+        48
+      ],
+      "weapon_anchor_px": [
+        265,
+        149
+      ],
+      "weapon_id": "steam",
+      "paw_file": "Assets/CatsArmagedon/Paws/034_depth.tga",
+      "paw_size_px": [
+        96,
+        96
+      ],
+      "paw_pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "number": 35,
+      "id": "035_loupe",
+      "category": "brass",
+      "name_ru": "Лупа",
+      "role_ru": "Мастерица",
+      "description_ru": "Трёхцветная кошка в фартуке с инструментами и откидной лупой. Чинит то, что другие только что сломали.",
+      "line_ru": "Гарантия до выстрела!",
+      "file": "Assets/CatsArmagedon/Characters/07_brass/035_loupe.png",
+      "width": 512,
+      "height": 512,
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "ground_anchor_px": [
+        256,
+        48
+      ],
+      "weapon_anchor_px": [
+        244,
+        152
+      ],
+      "weapon_id": "steam",
+      "paw_file": "Assets/CatsArmagedon/Paws/035_loupe.tga",
+      "paw_size_px": [
+        96,
+        96
+      ],
+      "paw_pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "number": 36,
+      "id": "036_chef",
+      "category": "bakery",
+      "name_ru": "Шеф",
+      "role_ru": "Шеф-повар",
+      "description_ru": "Чёрно-белый кот в высоком поварском колпаке. Оценивает точность на глаз, как количество соли.",
+      "line_ru": "Заказ готов!",
+      "file": "Assets/CatsArmagedon/Characters/08_bakery/036_chef.png",
+      "width": 512,
+      "height": 512,
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "ground_anchor_px": [
+        256,
+        48
+      ],
+      "weapon_anchor_px": [
+        229,
+        126
+      ],
+      "weapon_id": "cherry",
+      "paw_file": "Assets/CatsArmagedon/Paws/036_chef.tga",
+      "paw_size_px": [
+        96,
+        96
+      ],
+      "paw_pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "number": 37,
+      "id": "037_mint",
+      "category": "bakery",
+      "name_ru": "Мята",
+      "role_ru": "Мороженщица",
+      "description_ru": "Рыжая кошка в мятном полосатом фартуке и бумажном колпаке. Бережёт последний рожок для победителя.",
+      "line_ru": "Кому добавки?",
+      "file": "Assets/CatsArmagedon/Characters/08_bakery/037_mint.png",
+      "width": 512,
+      "height": 512,
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "ground_anchor_px": [
+        256,
+        48
+      ],
+      "weapon_anchor_px": [
+        239,
+        133
+      ],
+      "weapon_id": "cherry",
+      "paw_file": "Assets/CatsArmagedon/Paws/037_mint.tga",
+      "paw_size_px": [
+        96,
+        96
+      ],
+      "paw_pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "number": 38,
+      "id": "038_rice",
+      "category": "bakery",
+      "name_ru": "Рис",
+      "role_ru": "Мастер суши",
+      "description_ru": "Серый длинношёрстный кот в тёмном кимоно и белой повязке. К неожиданностям относится с каменным спокойствием.",
+      "line_ru": "Всё по рецепту.",
+      "file": "Assets/CatsArmagedon/Characters/08_bakery/038_rice.png",
+      "width": 512,
+      "height": 512,
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "ground_anchor_px": [
+        256,
+        48
+      ],
+      "weapon_anchor_px": [
+        236,
+        142
+      ],
+      "weapon_id": "cherry",
+      "paw_file": "Assets/CatsArmagedon/Paws/038_rice.tga",
+      "paw_size_px": [
+        96,
+        96
+      ],
+      "paw_pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "number": 39,
+      "id": "039_icing",
+      "category": "bakery",
+      "name_ru": "Глазурь",
+      "role_ru": "Кондитер",
+      "description_ru": "Кремовая кошка в розовой шапочке с вишней. Украшает каждый свой торт ровно одной ягодой.",
+      "line_ru": "Вишенка сверху!",
+      "file": "Assets/CatsArmagedon/Characters/08_bakery/039_icing.png",
+      "width": 512,
+      "height": 512,
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "ground_anchor_px": [
+        256,
+        48
+      ],
+      "weapon_anchor_px": [
+        241,
+        135
+      ],
+      "weapon_id": "cherry",
+      "paw_file": "Assets/CatsArmagedon/Paws/039_icing.tga",
+      "paw_size_px": [
+        96,
+        96
+      ],
+      "paw_pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "number": 40,
+      "id": "040_cheddar",
+      "category": "bakery",
+      "name_ru": "Чеддер",
+      "role_ru": "Закусочник",
+      "description_ru": "Полосатый кот в шляпе из сыра и клетчатой косынке. Мечтает проделать в скале столько же дырок.",
+      "line_ru": "Ещё одну дырочку!",
+      "file": "Assets/CatsArmagedon/Characters/08_bakery/040_cheddar.png",
+      "width": 512,
+      "height": 512,
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "ground_anchor_px": [
+        256,
+        48
+      ],
+      "weapon_anchor_px": [
+        243,
+        134
+      ],
+      "weapon_id": "cherry",
+      "paw_file": "Assets/CatsArmagedon/Paws/040_cheddar.tga",
+      "paw_size_px": [
+        96,
+        96
+      ],
+      "paw_pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "number": 41,
+      "id": "041_plume",
+      "category": "legends",
+      "name_ru": "Шлем",
+      "role_ru": "Рыцарь",
+      "description_ru": "Серый кот в серебряных латах с пышным красным плюмажем. Охраняет мост до конца раунда.",
+      "line_ru": "Мост под охраной!",
+      "file": "Assets/CatsArmagedon/Characters/09_legends/041_plume.png",
+      "width": 512,
+      "height": 512,
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "ground_anchor_px": [
+        256,
+        48
+      ],
+      "weapon_anchor_px": [
+        243,
+        149
+      ],
+      "weapon_id": "dragon",
+      "paw_file": "Assets/CatsArmagedon/Paws/041_plume.tga",
+      "paw_size_px": [
+        96,
+        96
+      ],
+      "paw_pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "number": 42,
+      "id": "042_fjord",
+      "category": "legends",
+      "name_ru": "Фьорд",
+      "role_ru": "Северянин",
+      "description_ru": "Рыжий кот с рогатым шлемом и большими усами. Считает каждый остров новым владением.",
+      "line_ru": "Здесь будет крепость!",
+      "file": "Assets/CatsArmagedon/Characters/09_legends/042_fjord.png",
+      "width": 512,
+      "height": 512,
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "ground_anchor_px": [
+        256,
+        48
+      ],
+      "weapon_anchor_px": [
+        252,
+        148
+      ],
+      "weapon_id": "dragon",
+      "paw_file": "Assets/CatsArmagedon/Paws/042_fjord.tga",
+      "paw_size_px": [
+        96,
+        96
+      ],
+      "paw_pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "number": 43,
+      "id": "043_eclipse",
+      "category": "legends",
+      "name_ru": "Затмение",
+      "role_ru": "Чародейка",
+      "description_ru": "Чёрная кошка в остроконечной шляпе с полумесяцем. Шепчет заклинания, пока остальные целятся.",
+      "line_ru": "Сейчас исчезнет холм.",
+      "file": "Assets/CatsArmagedon/Characters/09_legends/043_eclipse.png",
+      "width": 512,
+      "height": 512,
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "ground_anchor_px": [
+        256,
+        48
+      ],
+      "weapon_anchor_px": [
+        255,
+        143
+      ],
+      "weapon_id": "dragon",
+      "paw_file": "Assets/CatsArmagedon/Paws/043_eclipse.tga",
+      "paw_size_px": [
+        96,
+        96
+      ],
+      "paw_pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "number": 44,
+      "id": "044_crescent",
+      "category": "legends",
+      "name_ru": "Серп",
+      "role_ru": "Самурай",
+      "description_ru": "Белый кот в красной броне и шлеме с золотым полумесяцем. Терпеливо ждёт идеального момента.",
+      "line_ru": "Один точный жест.",
+      "file": "Assets/CatsArmagedon/Characters/09_legends/044_crescent.png",
+      "width": 512,
+      "height": 512,
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "ground_anchor_px": [
+        256,
+        48
+      ],
+      "weapon_anchor_px": [
+        253,
+        143
+      ],
+      "weapon_id": "dragon",
+      "paw_file": "Assets/CatsArmagedon/Paws/044_crescent.tga",
+      "paw_size_px": [
+        96,
+        96
+      ],
+      "paw_pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "number": 45,
+      "id": "045_joker",
+      "category": "legends",
+      "name_ru": "Бубенчик",
+      "role_ru": "Шут",
+      "description_ru": "Пятнистый кот в шутовском колпаке. Его почти всегда выдаёт звон бубенцов.",
+      "line_ru": "Это был фокус!",
+      "file": "Assets/CatsArmagedon/Characters/09_legends/045_joker.png",
+      "width": 512,
+      "height": 512,
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "ground_anchor_px": [
+        256,
+        48
+      ],
+      "weapon_anchor_px": [
+        259,
+        140
+      ],
+      "weapon_id": "dragon",
+      "paw_file": "Assets/CatsArmagedon/Paws/045_joker.tga",
+      "paw_size_px": [
+        96,
+        96
+      ],
+      "paw_pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "number": 46,
+      "id": "046_bounce",
+      "category": "street",
+      "name_ru": "Отскок",
+      "role_ru": "Баскетболист",
+      "description_ru": "Белый кот с яркой розовой повязкой. Прикидывает угол отскока ещё до начала хода.",
+      "line_ru": "От щита!",
+      "file": "Assets/CatsArmagedon/Characters/10_street/046_bounce.png",
+      "width": 512,
+      "height": 512,
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "ground_anchor_px": [
+        256,
+        48
+      ],
+      "weapon_anchor_px": [
+        261,
+        134
+      ],
+      "weapon_id": "paint",
+      "paw_file": "Assets/CatsArmagedon/Paws/046_bounce.tga",
+      "paw_size_px": [
+        96,
+        96
+      ],
+      "paw_pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "number": 47,
+      "id": "047_skate",
+      "category": "street",
+      "name_ru": "Флип",
+      "role_ru": "Скейтер",
+      "description_ru": "Серый полосатик в салатовой кепке козырьком назад. Использует любой склон как разгонную рампу.",
+      "line_ru": "Смотри трюк!",
+      "file": "Assets/CatsArmagedon/Characters/10_street/047_skate.png",
+      "width": 512,
+      "height": 512,
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "ground_anchor_px": [
+        256,
+        48
+      ],
+      "weapon_anchor_px": [
+        265,
+        137
+      ],
+      "weapon_id": "paint",
+      "paw_file": "Assets/CatsArmagedon/Paws/047_skate.tga",
+      "paw_size_px": [
+        96,
+        96
+      ],
+      "paw_pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "number": 48,
+      "id": "048_glove",
+      "category": "street",
+      "name_ru": "Джеб",
+      "role_ru": "Боксёр",
+      "description_ru": "Кремовый кот с пучком и розовыми перчатками. Перед каждым ходом разминается на месте.",
+      "line_ru": "Первый раунд!",
+      "file": "Assets/CatsArmagedon/Characters/10_street/048_glove.png",
+      "width": 512,
+      "height": 512,
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "ground_anchor_px": [
+        256,
+        48
+      ],
+      "weapon_anchor_px": [
+        276,
+        139
+      ],
+      "weapon_id": "paint",
+      "paw_file": "Assets/CatsArmagedon/Paws/048_glove.tga",
+      "paw_size_px": [
+        96,
+        96
+      ],
+      "paw_pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "number": 49,
+      "id": "049_flash",
+      "category": "street",
+      "name_ru": "Блеск",
+      "role_ru": "Фристайлер",
+      "description_ru": "Рыжий кот в чёрных очках и золотой цепи. Снимает очки только для командного фото.",
+      "line_ru": "Камера готова?",
+      "file": "Assets/CatsArmagedon/Characters/10_street/049_flash.png",
+      "width": 512,
+      "height": 512,
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "ground_anchor_px": [
+        256,
+        48
+      ],
+      "weapon_anchor_px": [
+        251,
+        147
+      ],
+      "weapon_id": "paint",
+      "paw_file": "Assets/CatsArmagedon/Paws/049_flash.tga",
+      "paw_size_px": [
+        96,
+        96
+      ],
+      "paw_pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "number": 50,
+      "id": "050_lime",
+      "category": "street",
+      "name_ru": "Лайм",
+      "role_ru": "Капитан лиги",
+      "description_ru": "Бенгальский кот в кожаной куртке с кислотно-зелёным ирокезом. Всегда оставляет за собой яркий след.",
+      "line_ru": "Добавим цвета!",
+      "file": "Assets/CatsArmagedon/Characters/10_street/050_lime.png",
+      "width": 512,
+      "height": 512,
+      "pivot": [
+        0.5,
+        0.09375
+      ],
+      "ground_anchor_px": [
+        256,
+        48
+      ],
+      "weapon_anchor_px": [
+        249,
+        141
+      ],
+      "weapon_id": "paint",
+      "paw_file": "Assets/CatsArmagedon/Paws/050_lime.tga",
+      "paw_size_px": [
+        96,
+        96
+      ],
+      "paw_pivot": [
+        0.5,
+        0.5
+      ]
+    }
+  ]
+}

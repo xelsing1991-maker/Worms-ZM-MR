@@ -24,6 +24,24 @@ namespace RoomBattle
             new[] { 7,0,5,20,30,33,34,40,46 },
             new[] { 3,23,8,22,17,32,43,44 }
         };
+        internal int ThemeId;
+        internal static readonly string[] ThemeNames = { "Случайная", "Тропики", "Военная база", "Завод",
+            "Орбита", "Снежный перевал", "Пиратская бухта", "Пустыня", "Замок", "Город", "Игровая", "Лаборатория", "Парящие острова",
+            "Луга", "Каньон", "Ледник", "Вулкан", "Мосты", "Роща", "Посёлок", "Склад", "Порт", "Реликвии" };
+        private static readonly int[][] ThemeSets = {
+            new[] {9,36,7,30,34,11,12,16,19,40,44},
+            new[] {24,31,25,35,18,41,42,10,47,49},
+            new[] {28,14,13,35,10,24,38,47,49,43},
+            new[] {39,18,31,2,10,22,14,24,48},
+            new[] {21,37,4,8,1,6,17,11,12,40},
+            new[] {26,19,9,12,11,16,36,43,44},
+            new[] {23,32,8,6,29,25,17,41,49},
+            new[] {27,20,1,4,12,34,30,11,42},
+            new[] {28,29,35,24,14,10,33,16,42},
+            new[] {20,34,7,30,11,16,40,44,45,46},
+            new[] {38,39,13,31,18,10,24,47,48},
+            new[] {2,36,3,9,12,8,33,34,44}
+        };
         private int[] _theme;
         internal int Landmarks { get; private set; }
 
@@ -48,12 +66,21 @@ namespace RoomBattle
             var last = _remaining.Count - 1;
             var index = _remaining[last];
             _remaining.RemoveAt(last);
-            return ArenaObjectCatalog.Entries[index];
+            return IslandCatalog.Get(index);
         }
 
         public void Populate(IReadOnlyList<BattleLane> lanes, IReadOnlyList<Vector3> reserved = null, float density = 1f, bool landmarks = false)
         {
-            _theme ??= Themes[Random.Range(0, Themes.Length)];
+            if (_theme == null)
+            {
+                if (ThemeId == 0)
+                {
+                    int pick = Random.Range(0,Themes.Length+10);
+                    _theme = pick < Themes.Length ? Themes[pick] : IslandCatalog.Theme(pick-Themes.Length);
+                }
+                else _theme = ThemeId >= IslandCatalog.FirstTheme ? IslandCatalog.Theme(ThemeId-IslandCatalog.FirstTheme) :
+                    ThemeSets[ThemeId-1];
+            }
             Physics.SyncTransforms();
             var surfaces = new List<BattleLane>();
             foreach (var lane in lanes) if (lane && lane.isActiveAndEnabled) surfaces.Add(lane);
@@ -72,7 +99,7 @@ namespace RoomBattle
                 var placed = 0;
                 for (var attempt = 0; attempt < count * (landmarks ? 5 : 16) && placed < count; attempt++)
                 {
-                    var type = landmarks ? ArenaObjectCatalog.Entries[_theme[(Landmarks + 2*(attempt/2)) % _theme.Length]] : NextType();
+                    var type = landmarks ? IslandCatalog.Get(_theme[(Landmarks + 2*(attempt/2)) % _theme.Length]) : NextType();
                     if (landmarks && (type.Path.EndsWith("barrel") || type.Path.EndsWith("fuel_can"))) continue;
                     var sprite = type.Sprite;
                     if (!sprite) continue;
@@ -177,6 +204,23 @@ namespace RoomBattle
             return obstacle;
         }
 
+        internal void BuildWall(BattleLane lane,Sprite sprite,Vector3 center,Quaternion facing,Vector3 size,int hp=55)
+        {
+            // Segment уже участвует в разрушении, удалении и восстановлении исходного рельефа.
+            var wall=new GameObject("Segment");
+            wall.layer=10;
+            wall.transform.SetParent(lane.transform.parent,false);
+            wall.transform.SetPositionAndRotation(center,facing);
+            wall.transform.localScale=size;
+            wall.AddComponent<BoxCollider>();
+            var art=new GameObject("Заслон").AddComponent<SpriteRenderer>();
+            art.transform.SetParent(wall.transform,false);
+            art.sprite=sprite;
+            art.sortingOrder=2;
+            art.transform.localScale=new Vector3(1f/sprite.bounds.size.x,1f/sprite.bounds.size.y,1f);
+            _obstacles.Add((wall,hp));
+        }
+
         private static bool IntersectsReservedSpawn(BattleLane lane, Vector3 center, Vector3 halfSize,
             IReadOnlyList<Vector3> reserved)
         {
@@ -227,26 +271,27 @@ namespace RoomBattle
             var sourceRenderer = original.GetComponentInChildren<SpriteRenderer>();
             var source = sourceRenderer.sprite;
             var size = original.transform.localScale;
-            original.GetComponents(_contacts);
-            Vector3 closest=hit;
-            float best=float.PositiveInfinity;
-            foreach (var box in _contacts)
-            {
-                var point=box.ClosestPoint(hit);
-                float distance=(point-hit).sqrMagnitude;
-                if (distance<best) { best=distance; closest=point; }
-            }
-            var local=original.transform.InverseTransformPoint(closest);
+            // ApplyBlast уже заполнил список коллайдеров и нашёл точку касания.
+            var local=original.transform.InverseTransformPoint(hit);
             float cut=Mathf.Clamp(radius*0.42f,0.042f,0.16f);
             float left=Mathf.Max(-0.5f,local.x-cut/size.x);
             float right=Mathf.Min(0.5f,local.x+cut/size.x);
-            float bottom=Mathf.Max(-0.5f,local.y-cut/size.y);
-            float top=Mathf.Min(0.5f,local.y+cut/size.y);
-            // Четыре непересекающихся участка вокруг локального выреза.
             Keep(-0.5f,-0.5f,left,0.5f);
             Keep(right,-0.5f,0.5f,0.5f);
-            Keep(left,-0.5f,right,bottom);
-            Keep(left,top,right,0.5f);
+            // Хорды круглой воронки. Рисунок и опора обрезаются в одном Keep.
+            // Сквозной пролом и узкие осколки не дробим на лишние коллайдеры.
+            float span=(right-left)*size.x;
+            int bands=Mathf.Clamp(Mathf.FloorToInt(span/.041f),1,7);
+            if ((.5f+Mathf.Abs(local.y))*size.y<=cut*.45f) bands=1;
+            for (int i=0;i<bands;i++)
+            {
+                float a=Mathf.Lerp(left,right,i/(float)bands);
+                float b=Mathf.Lerp(left,right,(i+1f)/bands);
+                float offset=((a+b)*.5f-local.x)*size.x;
+                float height=Mathf.Sqrt(Mathf.Max(0,cut*cut-offset*offset))/size.y;
+                Keep(a,-.5f,b,Mathf.Max(-.5f,local.y-height));
+                Keep(a,Mathf.Min(.5f,local.y+height),b,.5f);
+            }
 
             void Keep(float x0,float y0,float x1,float y1)
             {
@@ -326,18 +371,26 @@ namespace RoomBattle
             {
                 var (obstacle, _) = _obstacles[i];
                 if (!obstacle) { _obstacles.RemoveAt(i); continue; }
-                var distance = float.PositiveInfinity;
+                var closest = point;
+                var bestSquared = radius * radius;
                 var reach = radius + obstacle.transform.localScale.magnitude * 0.5f;
                 if ((obstacle.transform.position - point).sqrMagnitude > reach * reach) continue;
                 obstacle.GetComponents(_contacts);
                 foreach (var collider in _contacts)
-                    if (collider.enabled)
-                        distance = Mathf.Min(distance, Vector3.Distance(collider.ClosestPoint(point), point));
-                if (distance >= radius) continue;
-                var amount = Mathf.CeilToInt(Mathf.Lerp(damage, 0f, distance / radius));
+                {
+                    if (!collider.enabled) continue;
+                    var contact = collider.ClosestPoint(point);
+                    float squared = (point - contact).sqrMagnitude;
+                    if (squared >= bestSquared) continue;
+                    closest = contact;
+                    bestSquared = squared;
+                    if (squared == 0f) break;
+                }
+                if (bestSquared >= radius * radius) continue;
+                var amount = Mathf.CeilToInt(Mathf.Lerp(damage, 0f, Mathf.Sqrt(bestSquared) / radius));
                 if (amount >= 12 && Mathf.Max(obstacle.transform.localScale.x,obstacle.transform.localScale.y) > 0.29f &&
                     !obstacle.name.EndsWith("barrel") && !obstacle.name.EndsWith("fuel_can"))
-                    Split(i, point, radius);
+                    Split(i, closest, radius);
                 else DamageAt(i, amount);
             }
         }

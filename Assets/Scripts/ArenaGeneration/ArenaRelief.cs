@@ -56,6 +56,7 @@ namespace RoomBattle
         private readonly float[] _ground, _top, _bottom, _free;
         private readonly byte[] _cells, _initial;
         private readonly List<Section> _sections = new();
+        internal int Chunks => _sections.Count;
         private readonly List<Vector3> _vertices = new();
         private readonly List<int> _indices = new();
         private readonly List<int> _sides = new();

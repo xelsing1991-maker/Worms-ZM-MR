@@ -11,6 +11,8 @@ namespace RoomBattle
         [Serializable]
         private sealed class Layout
         {
+            public int version = 1;
+            public string anchor;
             public Surface[] surfaces;
         }
 
@@ -24,15 +26,20 @@ namespace RoomBattle
             public Vector3[] contour;
         }
 
-        public static bool HasSaved => PlayerPrefs.HasKey(Key);
+        private static Layout ReadSaved() => BattleStorage.Read<Layout>("surfaces", l => l.version == 1 && l.surfaces != null);
+        public static bool HasSaved => (ReadSaved()?.surfaces.Length ?? 0) > 0 || PlayerPrefs.HasKey(Key);
 
-        public static void Save(IReadOnlyList<BattleLane> lanes)
+        private static Layout Pinned() => BattleStorage.Read<Layout>("pinned", l =>
+            l.version == 1 && l.surfaces is { Length: >0 } && Guid.TryParse(l.anchor,out _));
+        public static Guid? PinnedId => Guid.TryParse(Pinned()?.anchor,out var id) ? id : null;
+        public static bool Save(IReadOnlyList<BattleLane> lanes, Guid? anchor = null)
         {
             if (lanes.Count == 0)
             {
+                if (!BattleStorage.Save("surfaces", JsonUtility.ToJson(new Layout { surfaces = Array.Empty<Surface>() }))) return false;
                 PlayerPrefs.DeleteKey(Key);
                 PlayerPrefs.Save();
-                return;
+                return true;
             }
 
             var first = lanes[0];
@@ -56,17 +63,17 @@ namespace RoomBattle
                     contour = outline
                 };
             }
-            PlayerPrefs.SetString(Key, JsonUtility.ToJson(new Layout { surfaces = surfaces }));
-            PlayerPrefs.Save();
+            return BattleStorage.Save(anchor.HasValue ? "pinned" : "surfaces",
+                JsonUtility.ToJson(new Layout { anchor = anchor?.ToString(), surfaces = surfaces }));
         }
 
         private static bool Finite(Vector3 point) =>
             float.IsFinite(point.x) && float.IsFinite(point.y) && float.IsFinite(point.z);
 
-        public static bool TryRestore(Vector3 origin, Vector3 forward, List<BattleLane> result)
+        public static bool TryRestore(Vector3 origin, Vector3 forward, List<BattleLane> result, bool pinned = false)
         {
             Layout layout;
-            try { layout = JsonUtility.FromJson<Layout>(PlayerPrefs.GetString(Key)); }
+            try { layout = pinned ? Pinned() : ReadSaved() ?? JsonUtility.FromJson<Layout>(PlayerPrefs.GetString(Key)); }
             catch (ArgumentException) { return false; }
             if (layout?.surfaces == null || layout.surfaces.Length == 0) return false;
 

@@ -198,6 +198,7 @@ namespace RoomBattle
                 if (item == _descending || _falling.ContainsKey(item)) continue;
                 if ((item.transform.position - fighter.transform.position).sqrMagnitude > 0.065f * 0.065f ||
                     (medical && fighter.Health >= fighter.MaxHealth)) continue;
+                BattleAudio.Pickup(item.transform.position,medical);
                 if (medical) fighter.Heal(25);
                 else ammo++;
                 item.SetActive(false);

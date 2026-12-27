@@ -38,6 +38,8 @@ namespace Common
 #endif
         private static void Initialize()
         {
+            if (Application.isBatchMode || UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "RoomBattle" ||
+                !UnityEngine.XR.XRSettings.isDeviceActive) return;
             var debugPrefab = Resources.Load<GameObject>("DebugPanel");
 
             if (debugPrefab == null)

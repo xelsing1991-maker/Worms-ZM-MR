@@ -97,7 +97,7 @@ namespace RoomBattle
         }
 
         public static List<(BattleLane Lane, float Offset, float Lateral)> FindRandomPositions(
-            IReadOnlyList<BattleLane> lanes, int count, System.Predicate<Vector3> isReserved = null, int teams = 2)
+            IReadOnlyList<BattleLane> lanes, int count, System.Predicate<Vector3> isReserved = null, int teams = 2, bool preferWalking = true)
         {
             Physics.SyncTransforms();
             var surfaces = new List<List<(BattleLane Lane, float Offset, float Lateral, Vector3 Point)>>();
@@ -134,6 +134,8 @@ namespace RoomBattle
             bool expansive = lanes.Count>0 && (lanes[0].SideView ? lanes.Count>2 :
                 lanes[0].IsProcedural && lanes[0].PlayableArea>32f);
             var bestCoverage = 0;
+            var bestWalkable = -1;
+            var walkable = new Dictionary<Vector3,bool>();
             var bestSpacing = -1f;
             for (var attempt = 0; attempt < 8; attempt++)
             {
@@ -181,6 +183,14 @@ namespace RoomBattle
                             var candidate = candidates[i];
                             if (occupied.Exists(point => (point - candidate.Point).sqrMagnitude < spacingLimit * spacingLimit))
                                 continue;
+                            // Сначала расставляем на площадках с пешим выходом. Узкие вершины
+                            // с одним прыжком оставляем для переполненных арен.
+                            if (candidate.Lane.SideView && preferWalking)
+                            {
+                                if (!walkable.TryGetValue(candidate.Point,out bool walks))
+                                    walkable[candidate.Point]=walks=HasExit(candidate.Lane,candidate.Offset,candidate.Lateral,candidate.Point,walkOnly:true);
+                                if (!walks && attempt<6) continue;
+                            }
                             if (!HasExit(candidate.Lane, candidate.Offset, candidate.Lateral, candidate.Point))
                             {
                                 candidates[i] = candidates[^1];
@@ -207,8 +217,11 @@ namespace RoomBattle
                         if (j != k) nearest = Mathf.Min(nearest, (occupied[j]-occupied[k]).sqrMagnitude);
                     spacingScore += Mathf.Sqrt(nearest);
                 }
-                if (result.Count == best.Count && (usedSurfaces.Count < bestCoverage ||
-                    (usedSurfaces.Count == bestCoverage && spacingScore <= bestSpacing))) continue;
+                int exits=0;
+                for(int k=0;k<result.Count;k++) if(walkable.TryGetValue(occupied[k],out bool walks) && walks) exits++;
+                if(result.Count==best.Count && (exits<bestWalkable || exits==bestWalkable &&
+                    (usedSurfaces.Count<bestCoverage || usedSurfaces.Count==bestCoverage && spacingScore<=bestSpacing))) continue;
+                bestWalkable=exits;
                 best.Clear();
                 best.AddRange(result);
                 bestCoverage = usedSurfaces.Count;
@@ -243,7 +256,7 @@ namespace RoomBattle
         }
 
         private static bool HasExit(BattleLane lane, float offset, float side, Vector3 center,
-            IReadOnlyList<(BattleLane Lane, float Offset, float Lateral)> occupied = null)
+            IReadOnlyList<(BattleLane Lane, float Offset, float Lateral)> occupied = null,bool walkOnly=false)
         {
             for (var i = 0; i < 8; i++)
             {
@@ -252,7 +265,7 @@ namespace RoomBattle
                 var forward = Mathf.Cos(a) * 0.03f;
                 var lateral = lane.SideView ? 0f : Mathf.Sin(a) * 0.03f;
                 var previous = center;
-                int exitSteps = lane.SideView ? 3 : 4;
+                int exitSteps = lane.SideView ? (walkOnly ? 4 : 3) : 4;
                 for (var step = 1; step <= exitSteps; step++)
                 {
                     var x = offset + step * forward;
@@ -269,15 +282,16 @@ namespace RoomBattle
                     previous = next;
                 }
             }
-            if (lane.SideView)
+            if (lane.SideView && !walkOnly)
             {
+                for (int step=5;step>=1;step--)
                 for (int sign=-1;sign<=1;sign+=2)
                 {
-                    float target=offset+sign*BattleFighter.JumpReach;
+                    float target=offset+sign*BattleFighter.SideJumpReach*(step*.2f);
                     if (target<lane.MinDistance || target>lane.MaxDistance) continue;
                     var landing=lane.StandingPoint(target,0f);
                     float rise=landing.y-center.y;
-                    if (rise>0.18f || rise< -0.22f || Crowded(landing) || !CanStand(landing,lane)) continue;
+                    if (rise>BattleFighter.SideJumpRise || rise< -.30f || Crowded(landing) || !CanStand(landing,lane)) continue;
                     if (!ArenaQuality.Passage(center,landing,true)) continue;
                     bool clear=true;
                     if (occupied!=null)

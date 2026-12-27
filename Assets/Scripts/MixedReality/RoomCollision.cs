@@ -17,21 +17,29 @@ namespace RoomBattle
             foreach (var part in _parts)
                 if (part) part.SetActive(enabled);
         }
-        private Material _virtualMaterial;
+        private Material _virtualMaterial, _depthMaterial;
 
         public void SetVisible(bool visible)
         {
             _visible = visible;
+            if (_parts.Count == 0) return;
+            if (!visible && !_depthMaterial)
+            {
+                var depth = Resources.Load<Shader>("RoomDepth");
+                if (depth && depth.isSupported) _depthMaterial = new Material(depth);
+            }
+            if (visible && !_virtualMaterial)
+            {
+                var shader = Shader.Find("Sprites/Default");
+                if (shader) _virtualMaterial = new Material(shader) { color = new Color(0.21f, 0.28f, 0.34f) };
+            }
+            var material = visible ? _virtualMaterial : _depthMaterial;
             foreach (var part in _parts)
             {
                 if (!part) continue;
                 var renderer = part.GetComponentInChildren<MeshRenderer>(true);
-                if (!renderer && visible)
+                if (!renderer && material)
                 {
-                    var shader = Shader.Find("Sprites/Default");
-                    if (!shader) continue;
-                    if (!_virtualMaterial)
-                        _virtualMaterial = new Material(shader) { color = new Color(0.21f, 0.28f, 0.34f) };
                     var meshCollider = part.GetComponent<MeshCollider>();
                     if (meshCollider)
                     {
@@ -52,9 +60,12 @@ namespace RoomBattle
                         Object.Destroy(collider);
                         renderer = visual.GetComponent<MeshRenderer>();
                     }
-                    renderer.sharedMaterial = _virtualMaterial;
                 }
-                if (renderer) renderer.enabled = visible;
+                if (!renderer) continue;
+                renderer.enabled = material;
+                renderer.sharedMaterial = material;
+                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                renderer.receiveShadows = false;
             }
         }
 
@@ -62,6 +73,7 @@ namespace RoomBattle
         {
             Rebuild(null);
             if (_virtualMaterial) Object.Destroy(_virtualMaterial);
+            if (_depthMaterial) Object.Destroy(_depthMaterial);
         }
 
         public int Rebuild(MRUKRoom room, bool useGlobalMesh = false)
